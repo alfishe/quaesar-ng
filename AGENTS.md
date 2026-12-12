@@ -92,7 +92,7 @@ make -C build -j$(nproc)
 ## 4. macOS Build
 
 **Workflow:** `ci.yml` (macos), `release.yml` (build-macos-arm64)  
-**Runner:** macos-14 (Apple Silicon)
+**Runner:** macos-15 (Apple Silicon)
 
 ```bash
 # Install dependencies
@@ -123,7 +123,7 @@ Skipped when only these paths change:
 - `docs/**`
 
 ### ci.yml
-Runs on pushes/PRs to `main` and `debugger-start` branches.
+Runs on pushes/PRs to `main` and `dbg-dev` branches.
 
 ## 6. Pre-Commit Summary
 
