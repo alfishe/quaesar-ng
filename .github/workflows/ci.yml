@@ -25,11 +25,6 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y gcc-${{ matrix.gcc-version }} g++-${{ matrix.gcc-version }}  ${{ matrix.portal.dep }}
 
-    - name: Select GCC ${{ matrix.gcc-version }}
-      run: |
-        sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-${{ matrix.gcc-version }} 100
-        sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-${{ matrix.gcc-version }} 100
-
     - name: Install dependencies
       run: sudo apt-get update && sudo apt-get install -y libsdl2-dev cmake ninja-build ${{ matrix.portal.dep }}
 
@@ -60,11 +55,6 @@ jobs:
       run: |
         sudo apt-get update
         sudo apt-get install -y clang-${{ matrix.clang-version }} clang++-${{ matrix.clang-version }}
-
-    - name: Select Clang ${{ matrix.clang-version }}
-      run: |
-        sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-${{ matrix.clang-version }} 100
-        sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-${{ matrix.clang-version }} 100
 
     - name: Install dependencies
       run: sudo apt-get update && sudo apt-get install -y libsdl2-dev cmake ninja-build ${{ matrix.portal.dep }}
@@ -104,18 +94,15 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
 
-    # The bundled CMake (bin/win/cmake, 3.28) does not know the Visual Studio
-    # of current runner images and falls back to NMake; build with the
-    # image's MSVC through Ninja, as release.yml does.
-    - name: Setup MSVC
-      uses: ilammy/msvc-dev-cmd@v1
-      with:
-        arch: x64
-
+    # The image's MSVC through vcvars (vswhere finds the newest Visual Studio);
+    # the bundled CMake 3.28 does not know current images' VS and falls back to NMake.
     - name: Build (Debug, x64)
+      shell: cmd
       run: |
-        cmake -B temp -G Ninja -DCMAKE_BUILD_TYPE=Debug
-        cmake --build temp --parallel
+        for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSDIR=%%i"
+        call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+        cmake -B temp -G Ninja -DCMAKE_BUILD_TYPE=Debug || exit /b 1
+        cmake --build temp --parallel || exit /b 1
 
 
 

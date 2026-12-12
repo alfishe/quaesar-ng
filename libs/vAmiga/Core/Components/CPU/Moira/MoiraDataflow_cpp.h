@@ -380,14 +380,14 @@ Moira::read(u32 addr)
 
     if constexpr (S == Byte) {
 
-        if constexpr (F & POLL) POLL_IPL;
+        if constexpr ((F & POLL) != 0) POLL_IPL;
         result = read8(addr & addrMask<C>());
         SYNC(2);
     }
 
     if constexpr (S == Word) {
 
-        if constexpr (F & POLL) POLL_IPL;
+        if constexpr ((F & POLL) != 0) POLL_IPL;
         result = read16(addr & addrMask<C>());
         SYNC(2);
     }
@@ -396,7 +396,7 @@ Moira::read(u32 addr)
 
         result = read16(addr & addrMask<C>()) << 16;
         SYNC(4);
-        if constexpr (F & POLL) POLL_IPL;
+        if constexpr ((F & POLL) != 0) POLL_IPL;
         result |= read16((addr + 2) & addrMask<C>());
         SYNC(2);
     }
@@ -433,25 +433,25 @@ Moira::write(u32 addr, u32 val)
 
     if constexpr (S == Byte) {
 
-        if constexpr (F & POLL) POLL_IPL;
+        if constexpr ((F & POLL) != 0) POLL_IPL;
         write8(addr & addrMask<C>(), (u8)val);
         SYNC(2);
     }
 
     if constexpr (S == Word) {
 
-        if constexpr (F & POLL) POLL_IPL;
+        if constexpr ((F & POLL) != 0) POLL_IPL;
         write16(addr & addrMask<C>(), (u16)val);
         SYNC(2);
     }
 
     if constexpr (S == Long) {
 
-        if constexpr (F & REVERSE) {
+        if constexpr ((F & REVERSE) != 0) {
 
             write16((addr + 2) & addrMask<C>(), u16(val & 0xFFFF));
             SYNC(4);
-            if constexpr (F & POLL) POLL_IPL;
+            if constexpr ((F & POLL) != 0) POLL_IPL;
             write16(addr & addrMask<C>(), u16(val >> 16));
             SYNC(2);
 
@@ -459,7 +459,7 @@ Moira::write(u32 addr, u32 val)
 
             write16(addr & addrMask<C>(), u16(val >> 16));
             SYNC(4);
-            if constexpr (F & POLL) POLL_IPL;
+            if constexpr ((F & POLL) != 0) POLL_IPL;
             write16((addr + 2) & addrMask<C>(), u16(val & 0xFFFF));
             SYNC(2);
         }
@@ -533,9 +533,9 @@ Moira::makeFrame(u32 addr, u32 pc, u16 sr, u16 ird)
     u16 read = 0x10;
 
     // Prepare
-    if constexpr (F & AE_WRITE) read = 0;
-    if constexpr (F & AE_PROG) setFC(FC::USER_PROG);
-    if constexpr (F & AE_DATA) setFC(FC::USER_DATA);
+    if constexpr ((F & AE_WRITE) != 0) read = 0;
+    if constexpr ((F & AE_PROG) != 0) setFC(FC::USER_PROG);
+    if constexpr ((F & AE_DATA) != 0) setFC(FC::USER_DATA);
 
     // Create
     frame.code = (ird & 0xFFE0) | (u16)readFC() | read;
@@ -547,14 +547,14 @@ Moira::makeFrame(u32 addr, u32 pc, u16 sr, u16 ird)
     frame.ssw = frame.fc;
 
     // Adjust
-    if constexpr (F & AE_INC_PC) frame.pc += 2;
-    if constexpr (F & AE_DEC_PC) frame.pc -= 2;
-    if constexpr (F & AE_INC_A) frame.addr += 2;
-    if constexpr (F & AE_DEC_A) frame.addr -= 2;
-    if constexpr (F & AE_SET_CB3) frame.code |= (1 << 3);
-    if constexpr (F & AE_SET_RW) frame.ssw |= (1 << 8);
-    if constexpr (F & AE_SET_DF) frame.ssw |= (1 << 12);
-    if constexpr (F & AE_SET_IF) frame.ssw |= (1 << 13);
+    if constexpr ((F & AE_INC_PC) != 0) frame.pc += 2;
+    if constexpr ((F & AE_DEC_PC) != 0) frame.pc -= 2;
+    if constexpr ((F & AE_INC_A) != 0) frame.addr += 2;
+    if constexpr ((F & AE_DEC_A) != 0) frame.addr -= 2;
+    if constexpr ((F & AE_SET_CB3) != 0) frame.code |= (1 << 3);
+    if constexpr ((F & AE_SET_RW) != 0) frame.ssw |= (1 << 8);
+    if constexpr ((F & AE_SET_DF) != 0) frame.ssw |= (1 << 12);
+    if constexpr ((F & AE_SET_IF) != 0) frame.ssw |= (1 << 13);
 
     return frame;
 }

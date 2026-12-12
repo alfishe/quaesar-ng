@@ -52,7 +52,7 @@ cmake --build build
 
 ### MinGW Build (via MSYS2)
 ```bash
-# In MSYS2 MINGW64 shell
+# In MSYS2 UCRT64 shell (mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,SDL2})
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```

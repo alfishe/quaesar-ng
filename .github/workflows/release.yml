@@ -71,17 +71,14 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-
-      - name: Configure CMake
+      # The image's MSVC through vcvars (vswhere finds the newest Visual Studio)
+      - name: Configure and build
+        shell: cmd
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
-
-      - name: Build
-        run: cmake --build build --parallel
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSDIR=%%i"
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} || exit /b 1
+          cmake --build build --parallel || exit /b 1
 
       - name: Package
         run: |
@@ -108,14 +105,14 @@ jobs:
       - name: Setup MSYS2
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           cache: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-SDL2
 
       - name: Configure CMake
         shell: msys2 {0}
@@ -133,10 +130,8 @@ jobs:
           cp -r data package/
           cp quaesar.exe package/
           cp default_layout.ini package/ || true
-          cp /mingw64/bin/SDL2.dll package/ 2>/dev/null || true
-          cp /mingw64/bin/libstdc++-6.dll package/ 2>/dev/null || true
-          cp /mingw64/bin/libgcc_s_seh-1.dll package/ 2>/dev/null || true
-          cp /mingw64/bin/libwinpthread-1.dll package/ 2>/dev/null || true
+          # every DLL the executable loads from the toolchain (SDL2, libstdc++, ...)
+          for d in $(ldd quaesar.exe | awk '$3 ~ "^/ucrt64/" {print $3}'); do cp "$d" package/; done
 
       - name: Upload Windows MinGW artifact
         uses: actions/upload-artifact@v7
