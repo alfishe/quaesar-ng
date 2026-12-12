@@ -72,6 +72,21 @@ add_subdirectory(libs/exprParser)
 set(QD_USE "EASTL;SDL2;IMGUI")
 add_subdirectory(libs/qd)
 
+#-------------------------------------------------------------------------------------------
+# Composed disks (optional): a hardfile2 path ending in .amicompose.json is a disk
+# composed from host folders, images and archives by amidisk's compose module
+# (amidisk doc/layered-volumes-design.md). Point AMIDISK_DIR at an amidisk checkout.
+set(AMIDISK_DIR "" CACHE PATH "amidisk checkout: *.amicompose.json hardfiles (empty = off)")
+if(AMIDISK_DIR)
+    if(NOT TARGET nlohmann_json::nlohmann_json)
+        add_library(qsr_nlohmann_json INTERFACE)
+        target_include_directories(qsr_nlohmann_json INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/external)
+        add_library(nlohmann_json::nlohmann_json ALIAS qsr_nlohmann_json)
+    endif()
+    set(AMIDISK_LIBRARY_ONLY ON CACHE BOOL "amidisk: libraries only" FORCE)
+    add_subdirectory(${AMIDISK_DIR}/amidisk_cpp/src ${CMAKE_CURRENT_BINARY_DIR}/amidisk)
+endif()
+
 option(VAMIGA "Enable VAmiga support" ON)
 if (VAMIGA)
     include(VAmigaLib.cmake)
@@ -252,6 +267,10 @@ target_link_libraries(quaesar PRIVATE
     amDebugger
     ${QUAESAR_EXTRA_LIBS}
 )
+if(AMIDISK_DIR)
+    target_link_libraries(quaesar PRIVATE libamicompose)
+    target_compile_definitions(quaesar PRIVATE QSR_AMICOMPOSE=1)
+endif()
 
 # Force-load the entire amDebugger static library so that auto-registered debugger
 # windows (TS_BEGIN_REFLECT_CLASS static initializers) are not stripped by the linker.

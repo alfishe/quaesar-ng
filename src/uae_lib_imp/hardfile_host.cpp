@@ -17,6 +17,9 @@
 #include "zfile.h"
 #include "uae/io.h"
 #include "uae/log.h"
+#ifdef QSR_AMICOMPOSE
+#include "compose/amicompose.h"
+#endif
 // clang-format on
 
 #ifdef MACOSX
@@ -63,6 +66,12 @@ struct hardfilehandle {
     // When non-NULL, reads bypass fseeko64/fread and use direct pointer access.
     uae_u8* mmap_base;
     uae_u64 mmap_len;
+#ifdef QSR_AMICOMPOSE
+    // A disk composed from host folders, images and archives (amidisk
+    // compose, *.amicompose.json): the cached base read-only, the guest's
+    // writes in a session the descriptor's "writes" policy settles at close.
+    amicompose_disk* ac;
+#endif
 };
 
 struct uae_driveinfo {
@@ -84,6 +93,54 @@ struct uae_driveinfo {
 #define HDF_HANDLE_WIN32 1
 #define HDF_HANDLE_ZFILE 2
 #define HDF_HANDLE_LINUX 3
+#define HDF_HANDLE_AMICOMPOSE 4
+
+#ifdef QSR_AMICOMPOSE
+static bool is_amicompose(const char* name) {
+    static const char ext[] = ".amicompose.json";
+    const size_t n = strlen(name), e = sizeof ext - 1;
+    return n > e && strcasecmp(name + n - e, ext) == 0;
+}
+
+// The composed disk works in whole 512-byte sectors; UAE's odd requests go
+// through a bounce buffer (read-modify-write for writes).
+static int amicompose_io(struct hardfiledata* hfd, void* buffer, uae_u64 offset, int len, bool write) {
+    amicompose_disk* d = hfd->handle->ac;
+    if (len <= 0 || offset >= hfd->physsize)
+        return 0;
+    if (offset + len > hfd->physsize)
+        len = (int)(hfd->physsize - offset);
+    if (offset % 512 == 0 && len % 512 == 0) {
+        int r = write ? amicompose_write(d, offset, buffer, (size_t)len)
+                      : amicompose_read(d, offset, buffer, (size_t)len);
+        if (r != 0) {
+            write_log("amicompose: %s at %llu+%d: %s\n", write ? "write" : "read", (unsigned long long)offset, len,
+                      amicompose_last_error(d));
+            return 0;
+        }
+        return len;
+    }
+    const uae_u64 start = offset & ~(uae_u64)511;
+    const uae_u64 end = (offset + len + 511) & ~(uae_u64)511;
+    uae_u8* tmp = xmalloc(uae_u8, (size_t)(end - start));
+    int ret = 0;
+    if (tmp && amicompose_read(d, start, tmp, (size_t)(end - start)) == 0) {
+        if (write) {
+            memcpy(tmp + (offset - start), buffer, len);
+            if (amicompose_write(d, start, tmp, (size_t)(end - start)) == 0)
+                ret = len;
+        } else {
+            memcpy(buffer, tmp + (offset - start), len);
+            ret = len;
+        }
+    }
+    if (!ret)
+        write_log("amicompose: %s at %llu+%d: %s\n", write ? "write" : "read", (unsigned long long)offset, len,
+                  amicompose_last_error(d));
+    xfree(tmp);
+    return ret;
+}
+#endif
 #undef INVALID_HANDLE_VALUE
 #define INVALID_HANDLE_VALUE NULL
 
@@ -247,6 +304,26 @@ int hdf_open_target(struct hardfiledata* hfd, const char* pname) {
     hfd->handle = xcalloc(struct hardfilehandle, 1);
     hfd->handle->h = INVALID_HANDLE_VALUE;
     hfd_log("hfd open: '%s'\n", name);
+#ifdef QSR_AMICOMPOSE
+    if (is_amicompose(name)) {
+        char err[1024] = "";
+        // builds the base image when the layers changed (once, cached)
+        hfd->handle->ac = amicompose_open(name, NULL, err, sizeof err);
+        if (!hfd->handle->ac) {
+            write_log("amicompose: '%s': %s\n", name, err);
+            gui_message(_T("\"%s\"\n\ncomposed disk: %s"), name, err);
+            goto end;
+        }
+        hfd->physsize = hfd->virtsize = amicompose_size(hfd->handle->ac);
+        hfd->handle_valid = HDF_HANDLE_AMICOMPOSE;
+        _tcscpy(hfd->vendor_id, "UAE");
+        _tcscpy(hfd->product_id, "AMICOMPOSE");
+        _tcscpy(hfd->product_rev, "0.3");
+        hfd_log("HDF '%s' composed, size=%dK\n", name, (int)(hfd->physsize / 1024));
+        xfree(name);
+        return 1;
+    }
+#endif
     if (_tcslen(name) > 4 && !_tcsncmp(name, "HD_", 3)) {
         hdf_init_target();
         i = isharddrive(name);
@@ -451,6 +528,18 @@ static void freehandle (struct hardfilehandle *h)
 
 void hdf_close_target(struct hardfiledata* hfd) {
     write_log("hdf_close_target\n");
+#ifdef QSR_AMICOMPOSE
+    if (hfd->handle && hfd->handle->ac) {
+        // the descriptor's "writes": discard, delta, flat or writeback
+        char out[1024] = "";
+        if (amicompose_finish(hfd->handle->ac, out, sizeof out) != 0)
+            write_log("amicompose: the session could not be saved: %s\n", amicompose_last_error(hfd->handle->ac));
+        else if (out[0])
+            write_log("amicompose: session saved: %s\n", out);
+        amicompose_close(hfd->handle->ac);
+        hfd->handle->ac = NULL;
+    }
+#endif
     if (hfd->handle) {
 #ifndef _WIN32
         // Unmap memory-mapped region if active
@@ -626,6 +715,10 @@ int hdf_read_target(struct hardfiledata* hfd, void* buffer, uae_u64 offset, int 
 
     if (hfd->drive_empty)
         return 0;
+#ifdef QSR_AMICOMPOSE
+    if (hfd->handle && hfd->handle->ac)
+        return amicompose_io(hfd, buffer, offset, len, false);
+#endif
 
     // mmap fast path: handle the entire read in one memcpy, bypassing
     // the 16KB cache-chunk loop entirely.
@@ -725,6 +818,13 @@ int hdf_write_target(struct hardfiledata* hfd, void* buffer, uae_u64 offset, int
         }
         return 0;
     }
+#ifdef QSR_AMICOMPOSE
+    if (hfd->handle && hfd->handle->ac) {
+        if (hfd->ci.readonly || hfd->dangerous)
+            return 0;
+        return amicompose_io(hfd, buffer, offset, len, true);
+    }
+#endif
     while (len > 0) {
         int maxlen = len > CACHE_SIZE ? CACHE_SIZE : len;
         int ret = hdf_write_2(hfd, p, offset, maxlen);

@@ -187,6 +187,11 @@ quaesar build/aga.adf -k roms/kick31.rom -s quickstart=A1200,0 \
 # Host-dir as hard drive (no .adf round-trip)
 quaesar -k roms/kick31.rom -s quickstart=A1200,0 -s filesystem2=rw,DH1:Work:./dist,0
 
+# Hard drive composed from host folders, images and archives (built with
+# -DAMIDISK_DIR=<amidisk checkout>; see "Composed hard drives" below)
+quaesar -k roms/kick31.rom -s quickstart=A1200,0 \
+  -s hardfile2=rw,DH0:/path/os.amicompose.json,0,0,0,512,0,,uae0
+
 # Serial debug output to a file
 quaesar build/intro.adf -k roms/kick13.rom --serial_port debug.log
 
@@ -195,6 +200,20 @@ quaesar disk1.adf -k roms/kick13.rom -s floppy1=disk2.adf -s floppy2=disk3.adf
 ```
 
 More recipes in [`doc/user_guide.md`](../doc/user_guide.md), Chapter 9.
+
+### Composed hard drives (`*.amicompose.json`)
+
+With `-DAMIDISK_DIR=<path to an amidisk checkout>` at configure time, a
+`hardfile2` path ending in `.amicompose.json` is a disk composed by amidisk's
+compose module (`doc/layered-volumes-design.md` in amidisk): partitions and
+layers of host folders, images and archives, merged and built into a cached
+base image (`.amicompose-cache/` beside the descriptor, rebuilt only when an
+input changes). The guest runs on that base read-only with its writes in a
+session; at shutdown the descriptor's `"writes"` decides what they become:
+`discard` (default), `delta` (kept beside the descriptor, back at the next
+start), `flat` (a new image) or `writeback` (file operations into the
+layer marked `"writable": true`). Use the RDB form (`0,0,0` geometry).
+Without `AMIDISK_DIR` the feature is compiled out.
 
 ---
 
