@@ -46,19 +46,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # every Clang the runner image ships, with both file dialog backends
+        # (the old include-only list collapsed to Clang 15)
+        os: [ubuntu-22.04]
+        clang-version: [12, 13, 14, 15]
         portal: [ {flag: OFF, dep: libgtk-3-dev, name: GTK}, {flag: ON, dep: libdbus-1-dev, name: Portal} ] # The NFD_PORTAL setting defaults to OFF (i.e. uses GTK)
-        autoappend: [ {flag: OFF, name: NoAppendExtn} ] # By default the NFD_PORTAL mode does not append extensions, because it breaks some features of the portal
-        include:
-          - os: ubuntu-22.04
-            portal: {flag: OFF, dep: libgtk-3-dev, name: GTK}
-            clang-version: 12
-          - os: ubuntu-22.04
-            portal: {flag: ON, dep: libdbus-1-dev, name: Portal}
-            clang-version: 13
-          - os: ubuntu-22.04
-            clang-version: 14
-          - os: ubuntu-22.04
-            clang-version: 15
 
     steps:
     - name: Checkout code

@@ -684,7 +684,7 @@ public:
 
     template<class T2>
     inline ref_ptr(const ptr<T2>& rp) {
-        TSuper::reset(rp.gcc_template get_<T>());
+        TSuper::reset(rp.template get_<T>());
     }
 
     inline const TThis& operator= (T* pPtr) {
@@ -719,7 +719,7 @@ public:
 
     template<class T2>
     inline const TThis& operator= (const ref_ptr<T2>& rp) {
-        TSuper::assign(rp.gcc_template _get_<T>());
+        TSuper::assign(rp.template _get_<T>());
         return *this;
     }
 
@@ -730,13 +730,13 @@ public:
 
     template<class T2>
     inline const TThis& operator= (const wref_ptr<T2>& rp) {
-        TSuper::assign(rp.gcc_template get_<T>());
+        TSuper::assign(rp.template get_<T>());
         return *this;
     }
 
     template<class T2>
     inline const TThis& operator= (const ptr<T2>& rp) {
-        TSuper::assign(rp.gcc_template get_<T>());
+        TSuper::assign(rp.template get_<T>());
         return *this;
     }
 
@@ -824,12 +824,12 @@ public:
 
     template<class T2>
     inline wref_ptr(const ptr<T2>& rp) {
-        TSuper::reset(rp.gcc_template get_<T>());
+        TSuper::reset(rp.template get_<T>());
     }
 
     template<class T2>
     inline const TThis& operator= (const ptr<T2>& rp) {
-        TSuper::assign(rp.gcc_template get_<T>());
+        TSuper::assign(rp.template get_<T>());
         return *this;
     }
 
@@ -879,7 +879,7 @@ public:
 
     template<class T2>
     inline const TThis& operator= (const wref_ptr<T2>& rp) {
-        TSuper::assign(rp.gcc_template get_<T>());
+        TSuper::assign(rp.template get_<T>());
         return *this;
     }
 
