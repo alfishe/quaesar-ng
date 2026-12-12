@@ -201,10 +201,11 @@ quaesar disk1.adf -k roms/kick13.rom -s floppy1=disk2.adf -s floppy2=disk3.adf
 
 More recipes in [`doc/user_guide.md`](../doc/user_guide.md), Chapter 9.
 
-### Composed hard drives (`*.amicompose.json`)
+### Composed hard drives (`*.amicompose.json`, `*.amicompose.yaml`)
 
 With `-DAMIDISK_DIR=<path to an amidisk checkout>` at configure time, a
-`hardfile2` path ending in `.amicompose.json` is a disk composed by amidisk's
+`hardfile2` path ending in `.amicompose.json` (or `.amicompose.yaml` / `.yml`,
+the same descriptor in YAML) is a disk composed by amidisk's
 compose module (`doc/layered-volumes-design.md` in amidisk): partitions and
 layers of host folders, images and archives, merged and built into a cached
 base image (`.amicompose-cache/` beside the descriptor, rebuilt only when an

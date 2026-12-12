@@ -68,7 +68,7 @@ struct hardfilehandle {
     uae_u64 mmap_len;
 #ifdef QSR_AMICOMPOSE
     // A disk composed from host folders, images and archives (amidisk
-    // compose, *.amicompose.json): the cached base read-only, the guest's
+    // compose, *.amicompose.json or .yaml): the cached base read-only, the guest's
     // writes in a session the descriptor's "writes" policy settles at close.
     amicompose_disk* ac;
 #endif
@@ -97,9 +97,14 @@ struct uae_driveinfo {
 
 #ifdef QSR_AMICOMPOSE
 static bool is_amicompose(const char* name) {
-    static const char ext[] = ".amicompose.json";
-    const size_t n = strlen(name), e = sizeof ext - 1;
-    return n > e && strcasecmp(name + n - e, ext) == 0;
+    static const char* const exts[] = {".amicompose.json", ".amicompose.yaml", ".amicompose.yml"};
+    const size_t n = strlen(name);
+    for (const char* ext : exts) {
+        const size_t e = strlen(ext);
+        if (n > e && strcasecmp(name + n - e, ext) == 0)
+            return true;
+    }
+    return false;
 }
 
 // The composed disk works in whole 512-byte sectors; UAE's odd requests go
