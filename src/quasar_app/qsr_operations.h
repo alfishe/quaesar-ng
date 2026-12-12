@@ -68,6 +68,11 @@ struct LoadSnapshot : public amD::operation::OperationArgs {
 /// Recognized: .uss (UAE), .vasnap (vAmiga)
 bool isSnapshotFile(const std::string& path);
 
+/// Parse a RAM size string such as "512k", "1m", "1.5m", "2M" or "2"
+/// (a bare number means megabytes). Returns the size in KB, or -1 if
+/// the string is malformed.
+int parseRamSizeKb(const std::string& text);
+
 /// Returns the full path for the quicksave snapshot.
 /// Uses <base_path>/data/snapshots/quicksave.uss, creating the
 /// directory if needed. Falls back to "data/snapshots/quicksave.uss"

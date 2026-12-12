@@ -2,12 +2,38 @@
 #include <SDL.h>
 #include <SDL_filesystem.h>
 #include <SDL_stdinc.h>
+#include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <string>
 
 namespace qsr::operations {
+
+int parseRamSizeKb(const std::string& text) {
+    if (text.empty())
+        return -1;
+    std::string num = text;
+    int mult = 1024;  // bare number = MB
+    char last = (char)tolower((unsigned char)num.back());
+    if (last == 'k' || last == 'm') {
+        mult = (last == 'k') ? 1 : 1024;
+        num.pop_back();
+        if (!num.empty() && num.back() == 'i')  // allow "kib"/"mib"-ish "ki"/"mi"
+            num.pop_back();
+    }
+    if (num.empty())
+        return -1;
+    char* end = nullptr;
+    double v = strtod(num.c_str(), &end);
+    if (end == num.c_str() || *end != '\0' || v < 0)
+        return -1;
+    double kb = v * mult;
+    if (kb != (double)(long long)kb)
+        return -1;  // fractional KB
+    return (int)kb;
+}
 
 bool isSnapshotFile(const std::string& path) {
     // Check magic bytes first by reading the first 16 bytes.

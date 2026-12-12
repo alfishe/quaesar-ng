@@ -47,6 +47,9 @@ quaesar savegame.uss -k roms/kick13.rom
 | `-k`, `--kickstart <path>` | Path to the Kickstart ROM. |
 | `-s <key>=<value>` | Pass-through to the WinUAE configuration system. Repeatable. See [WinUAE config keys](https://github.com/tonioni/WinUAE/wiki). Common: `quickstart=A500,0`, `cpu_model=68000`, `chipmem_size=2`, `filesystem2=rw,DH0:/path,0`, `floppy_speed=800`. |
 | `--engine <uae\|vamiga>` | Select emulation backend (default: `uae`). |
+| `--chip-ram <size>` | Chip RAM: `256k`, `512k`, `1m`, `1.5m`, `2m`, `4m`, `8m`. A bare number means MB. Shorthand for `-s chipmem_size=N`. |
+| `--fast-ram <size>` | Zorro-II fast RAM: `0`, `1m`, `2m`, `4m`, `8m`. Shorthand for `-s fastmem_size=N`. |
+| `--slow-ram <size>` | Slow (trapdoor) RAM: `0`, `256k`, `512k`, `1m`, `1.5m`. Shorthand for `-s bogomem_size=N`. |
 | `--serial_port <path>` | Map the Amiga serial port to a host file or device. |
 | `--sound-engine <native\|pwm>` | `native` = core default audio path. `pwm` = CIC/boxcar resampling + punch/room post-processing (default: `native`). |
 | `--sound-punch` / `--no-sound-punch` | Enable/disable punch transient enhancement (PWM engine only, default: on). |

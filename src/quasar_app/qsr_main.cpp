@@ -48,6 +48,14 @@ int SDL_main(int argc, char* argv[]) {
     std::string engineId;
     cliApp.add_option("--engine", engineId, "Emulation engine to use (uae, vamiga, ...)");
 
+    // Memory sizes. Accept "512k", "1m", "2m", "8m" etc; a bare number means MB.
+    std::string chipRam, fastRam, slowRam;
+    cliApp.add_option("--chip-ram", chipRam,
+                      "Chip RAM size: 256k, 512k, 1m, 1.5m, 2m, 4m, 8m (same as -s chipmem_size=N)");
+    cliApp.add_option("--fast-ram", fastRam, "Zorro-II fast RAM size: 0, 1m, 2m, 4m, 8m (same as -s fastmem_size=N)");
+    cliApp.add_option("--slow-ram", slowRam,
+                      "Slow (trapdoor) RAM size: 0, 256k, 512k, 1m, 1.5m (same as -s bogomem_size=N)");
+
     cliApp.add_option("--sound-engine", g_cfg_startup.soundEngine,
                       "Sound engine: 'native' (default, core's own path) or 'pwm' "
                       "(CIC/boxcar resampling + punch enhancement)");
@@ -60,6 +68,41 @@ int SDL_main(int argc, char* argv[]) {
         cliApp.parse(argc, argv);
     } catch (const CLI::ParseError& e) {
         return cliApp.exit(e);
+    }
+
+    // Translate the memory switches into WinUAE config keys and put them into
+    // the -s list (after any quickstart, before explicit memory keys).
+    {
+        std::vector<std::string> memArgs;
+        auto addMem = [&](const char* flag, const std::string& v, const char* key, int unitKb) -> bool {
+            if (v.empty())
+                return true;
+            int kb = qsr::operations::parseRamSizeKb(v);
+            if (kb == 256 && unitKb == 512) {  // UAE encodes 256KB chip RAM as chipmem_size=0
+                memArgs.push_back(std::string(key) + "=0");
+                return true;
+            }
+            if (kb < 0 || (kb % unitKb) != 0) {
+                fprintf(stderr, "ERROR: invalid %s value '%s' (use e.g. 512k, 1m, 2m; must be a multiple of %dk)\n",
+                        flag, v.c_str(), unitKb);
+                return false;
+            }
+            memArgs.push_back(std::string(key) + "=" + std::to_string(kb / unitKb));
+            return true;
+        };
+        // UAE units: chipmem_size in 512KB, bogomem_size in 256KB, fastmem_size in MB.
+        if (!addMem("--chip-ram", chipRam, "chipmem_size", 512) ||
+            !addMem("--fast-ram", fastRam, "fastmem_size", 1024) || !addMem("--slow-ram", slowRam, "bogomem_size", 256))
+            return 1;
+        // The -s list is applied in order and quickstart=... resets the memory
+        // sizes to the model's: the switches go right after the last
+        // quickstart, so they change the chosen model and a later -s still wins.
+        auto& ext = g_cfg_startup.uaeExtArgs;
+        auto pos = ext.begin();
+        for (auto it = ext.begin(); it != ext.end(); ++it)
+            if (it->rfind("quickstart=", 0) == 0)
+                pos = it + 1;
+        ext.insert(pos, memArgs.begin(), memArgs.end());
     }
 
     // Detect snapshot files in the input positional argument.
