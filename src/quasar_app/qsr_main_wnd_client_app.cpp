@@ -9,6 +9,7 @@
 #include "qsr_config.h"
 #include "qsr_operations.h"
 #include "quaesar.h"
+#include "recording/qsr_recorder.h"
 #include "ui/uae_options_wnd.h"
 #include "ui/uae_wnd_desktop.h"
 
@@ -278,6 +279,10 @@ qd::EFlow QsrMainClientWndApp::onSdlEventProc(SDL_Event& event) {
                         SDL_SetRelativeMouseMode(SDL_FALSE);  // Release mouse when UI opens
                     }
                 }
+                return qd::EFlow::STOP;
+            } else if (sym.sym == SDLK_F9 && (sym.mod & KMOD_CTRL)) {
+                // Ctrl+F9: start / stop recording
+                qsr::recording::toggle();
                 return qd::EFlow::STOP;
             } else if (sym.sym == SDLK_F5) {
                 // F5: Load quicksave snapshot

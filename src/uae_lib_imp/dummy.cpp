@@ -33,6 +33,7 @@ EA_DISABLE_VC_WARNING(4702 4244) /*unreachable code*/ /*conversion from 'uae_u32
 #include "ncr9x_scsi.h"
 #include "gfxboard.h"
 #include "avioutput.h"
+#include "quasar_app/recording/qsr_recorder.h"
 #include "xwin.h"
 #include "clipboard.h"
 #include "keybuf.h"
@@ -1008,6 +1009,7 @@ void unlockscr(struct vidbuffer* vb_in, int /*y_start*/, int /*y_end*/) {
     const int imgSizeX = vb->outwidth;
     const int imgSizeY = vb->outheight;
     uint8_t* sptr = vb->bufmem;
+    qsr::recording::onFrame(sptr, imgSizeX, imgSizeY, vb->rowbytes, vblank_hz);
     // copy UAE screen to texture buf
     if (uint32_t* pDestTxBuf = qsr_lockUaeScreenTexBuf(imgSizeX, imgSizeY)) {
         for (int y = 0; y < imgSizeY; y++) {

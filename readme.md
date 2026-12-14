@@ -55,12 +55,35 @@ quaesar savegame.uss -k roms/kick13.rom
 | `--sound-punch` / `--no-sound-punch` | Enable/disable punch transient enhancement (PWM engine only, default: on). |
 | `--sound-room <mode>` | Room simulation for headphones (PWM engine only): `off`, `-15db`, `-14db`, `-13db`, `-12db`, `-9db` (default: `off`). |
 
+## 🎬 Recording
+
+Picture and sound can be recorded straight from the emulation (encoders ported from unreal-ng, `libs/recording`).
+The file is paced by the emulated sound clock, so the recording is correct even when the host is slow.
+
+```
+quaesar demo.adf -k kick31.rom --record demo.mp4 --record-area screen --record-duration 180 --record-quit
+```
+
+| Option | Description |
+| :--- | :--- |
+| `--record <file>` | Record to this file; the extension picks the container (`mp4`, `mov`, `mkv`, `webm`, `avi`, `gif`, `wav`, `flac`, `mp3`, `dsf`, ...). |
+| `--record-vcodec`, `--record-acodec` | `h264` (default), `hevc`, `av1`, `vp9`, `vp8`, `ffv1` (lossless; mkv, avi, mov), `gif`, `apng`, `webp`, `none`; `aac` (default), `mp3`, `opus`, `flac`, `vorbis`, `pcm_s16le`, `none`. |
+| `--record-backend <auto\|native\|ffmpeg>` | `native` = VideoToolbox (macOS) or NVENC (Windows), h264/hevc + aac in mp4/mov. Everything else goes through `ffmpeg` (must be on PATH). |
+| `--record-accel <auto\|hardware\|software>` | GPU encoders (VideoToolbox, NVENC, VA-API, QuickSync, AMF) or software only. |
+| `--record-area <screen\|overscan\|full>` | 320x256 PAL screen, 376x286 lores overscan (default), 754x576 full frame. |
+| `--record-scale <1..4>`, `--record-profile <native\|1080p\|1440p\|4k>` | Integer upscale, or a fixed frame with black bars. |
+| `--record-vbitrate`, `--record-abitrate`, `--record-quality` | Bitrates in kbps, quality 0..10. |
+| `--record-delay`, `--record-duration`, `--record-quit` | Emulated seconds to skip and to record; quit when done. |
+
+GIF has no sound. `Ctrl+F9` starts and stops a recording with the same options (`quaesar.mp4` without `--record`).
+
 ## ⌨️ Hotkeys
 
 | Key | Action |
 | :--- | :--- |
 | **F12** | Toggle on-screen config overlay (ImGui). |
 | **Shift+F12** | Open the integrated debugger window. |
+| **Ctrl+F9** | Start / stop recording. |
 | **F5** | Load quicksave snapshot. |
 | **Shift+F5** | Save quicksave snapshot. |
 | **Ctrl+R** | Hard reset the Amiga. |

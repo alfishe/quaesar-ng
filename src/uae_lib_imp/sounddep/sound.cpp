@@ -29,6 +29,7 @@
 // clang-format on
 
 #include "qsr_audio_dsp/qsr_audio_dsp.h"
+#include "quasar_app/recording/qsr_recorder.h"
 
 #define AMIBERRY
 #define SOUND_DEVICE_SDL2 7
@@ -939,6 +940,9 @@ void finish_sound_buffer() {
                              sdp->obtainedfreq > 0 ? sdp->obtainedfreq : currprefs.sound_freq);
     // must be after driveclick_mix
     paula_sndbufpt = paula_sndbuffer;
+    qsr::recording::onAudio(reinterpret_cast<const int16_t*>(paula_sndbuffer), (size_t)bufsize,
+                            sdp->obtainedfreq > 0 ? sdp->obtainedfreq : currprefs.sound_freq,
+                            get_audio_nativechannels(active_sound_stereo));
 
     if (!have_sound)
         return;

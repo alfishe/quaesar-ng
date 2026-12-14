@@ -44,7 +44,8 @@ public:
         return g_pInstance;
     }
     void initialize();
-    virtual void destroyImp() override;
+    // Frees what the emulation thread uses until its very end: only after destroy() has stopped it.
+    void releaseEmulatorBuffers();
 
     virtual void onSdlEventProc(SDL_Event& event) override;
 

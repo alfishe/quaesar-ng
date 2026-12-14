@@ -14,6 +14,7 @@
 #include "qsr_main_wnd_client_app.h"  // g_cfg_vm_wnd (CfgQsrMain)
 #include "qsr_operations.h"           // isSnapshotFile
 #include "quaesar.h"
+#include "recording/qsr_recorder.h"
 #include "vm_player_selector.h"  // VmPlayersSelector::isKnownCoreId
 
 
@@ -64,11 +65,35 @@ int SDL_main(int argc, char* argv[]) {
     cliApp.add_option("--sound-room", g_cfg_startup.soundRoom,
                       "Room simulation for headphones (pwm sound engine only): "
                       "off, -15db, -14db, -13db, -12db, -9db");
+    qsr::recording::Options rec;
+    std::string recordFile;
+    cliApp.add_option("--record", recordFile, "Record to this file (.mp4 .mov .mkv .webm .gif .wav .flac .dsf ...)");
+    cliApp.add_option("--record-vcodec", rec.videoCodec, "h264, hevc, av1, vp8, vp9, ffv1, gif, apng, webp, none");
+    cliApp.add_option("--record-acodec", rec.audioCodec, "aac, mp3, opus, flac, vorbis, pcm_s16le, none");
+    cliApp.add_option("--record-backend", rec.backend, "auto, native, ffmpeg")
+        ->check(CLI::IsMember({"auto", "native", "ffmpeg"}));
+    cliApp.add_option("--record-accel", rec.accel, "auto, hardware, software")
+        ->check(CLI::IsMember({"auto", "hardware", "software"}));
+    cliApp.add_option("--record-profile", rec.profile, "native, 1080p, 1440p, 4k")
+        ->check(CLI::IsMember({"native", "1080p", "1440p", "4k"}));
+    cliApp.add_option("--record-area", rec.area, "screen (320x256), overscan (376x286), full (754x576)")
+        ->check(CLI::IsMember({"screen", "overscan", "full"}));
+    cliApp.add_option("--record-scale", rec.scale, "Integer upscale 1..4 (native profile)")->check(CLI::Range(1, 4));
+    cliApp.add_option("--record-vbitrate", rec.videoKbps, "Video bitrate, kbps");
+    cliApp.add_option("--record-abitrate", rec.audioKbps, "Audio bitrate, kbps");
+    cliApp.add_option("--record-quality", rec.quality, "0 (fastest) .. 10 (best)")->check(CLI::Range(0, 10));
+    cliApp.add_option("--record-delay", rec.delaySec, "Emulated seconds to skip first");
+    cliApp.add_option("--record-duration", rec.durationSec, "Emulated seconds to record (0 = until exit)");
+    cliApp.add_flag("--record-quit", rec.quitWhenDone, "Quit when --record-duration is reached");
     try {
         cliApp.parse(argc, argv);
     } catch (const CLI::ParseError& e) {
         return cliApp.exit(e);
     }
+
+    if (!recordFile.empty())
+        rec.file = recordFile;
+    qsr::recording::configure(rec, !recordFile.empty());
 
     // Translate the memory switches into WinUAE config keys and put them into
     // the -s list (after any quickstart, before explicit memory keys).
@@ -167,10 +192,10 @@ int SDL_main(int argc, char* argv[]) {
     }
 
     // initialize NFD
-    if (NFD_Init() != NFD_OKAY) {
-        printf("NFD_Init failed: %s\n", NFD_GetError());
-        return 0;
-    }
+    // Only the file dialogs need it, and it needs a desktop session: without one (headless) run on
+    const bool nfdReady = NFD_Init() == NFD_OKAY;
+    if (!nfdReady)
+        fprintf(stderr, "NFD_Init failed, file dialogs are not available: %s\n", NFD_GetError());
 
     // app main loop
     ::g_pApp->initialize();
@@ -178,7 +203,10 @@ int SDL_main(int argc, char* argv[]) {
 
     // destroy app
     ::g_pApp->destroy();
-    NFD_Quit();
+    ::g_pApp->releaseEmulatorBuffers();
+    qsr::recording::shutdown();
+    if (nfdReady)
+        NFD_Quit();
     SDL_QuitSubSystem(SDL_INIT_AUDIO);
-    return 0;
+    return qsr::recording::failed() ? 1 : 0;
 }

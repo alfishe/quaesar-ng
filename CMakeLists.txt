@@ -68,6 +68,7 @@ add_subdirectory(external/capstone)
 add_subdirectory(external/nativefiledialog-extended) #nfd
 add_subdirectory(libs/amDebugger)
 add_subdirectory(libs/exprParser)
+add_subdirectory(libs/recording)
 
 set(QD_USE "EASTL;SDL2;IMGUI")
 add_subdirectory(libs/qd)
@@ -265,6 +266,7 @@ target_link_libraries(quaesar PRIVATE
     qd
     uae_lib
     amDebugger
+    recording
     ${QUAESAR_EXTRA_LIBS}
 )
 if(AMIDISK_DIR)

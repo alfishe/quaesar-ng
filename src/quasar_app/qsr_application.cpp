@@ -110,7 +110,9 @@ void QuaesarApplication::initialize() {
 }
 
 
-void QuaesarApplication::destroyImp() {
+void QuaesarApplication::releaseEmulatorBuffers() {
+    // Call after destroy(): that stops the emulation thread (with the app parts), which uses these buffers
+    // until the very end. Freeing them earlier crashed it in the middle of a frame.
     amD::uae::on_app_exit_debug();
     amD::uae::on_app_exit_drawing();
 }
