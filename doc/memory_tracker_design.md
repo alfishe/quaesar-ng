@@ -122,12 +122,12 @@ From [fd_tables.h](../libs/amDebugger/src/amDebugger/os/fd_tables.h):
 
 | LVO | Offset | Function |
 |---|---|---|
-| AllocMem | -174 | Allocate memory from a region |
-| AllocAbs | -180 | Allocate at a specific address |
-| FreeMem | -186 | Free previously allocated memory |
-| AvailMem | -198 | Query available memory (with flags) |
-| AllocEntry | -210 | Allocate a named MemList entry |
-| FreeEntry | -216 | Free a MemList entry |
+| AllocMem | -198 | Allocate memory from a region |
+| AllocAbs | -204 | Allocate at a specific address |
+| FreeMem | -210 | Free previously allocated memory |
+| AvailMem | -216 | Query available memory (with flags) |
+| AllocEntry | -222 | Allocate a named MemList entry |
+| FreeEntry | -228 | Free a MemList entry |
 
 ---
 
@@ -616,9 +616,9 @@ sequenceDiagram
     participant Regs as Register File
 
     Note over Dbg: Setup: read LVO targets
-    Dbg->>CPU: Read ExecBase - 174 (AllocMem JMP target)
+    Dbg->>CPU: Read ExecBase - 198 (AllocMem JMP target)
     CPU-->>Dbg: handlerAddr_Alloc = $00F400A2
-    Dbg->>CPU: Read ExecBase - 186 (FreeMem JMP target)
+    Dbg->>CPU: Read ExecBase - 210 (FreeMem JMP target)
     CPU-->>Dbg: handlerAddr_Free = $00F400D0
 
     Dbg->>Dbg: Set breakpoint at handlerAddr_Alloc
@@ -719,8 +719,8 @@ void MemTracker::enableDeepProfiling() {
 
     // Read the actual handler addresses from LVO jump tables
     // Each LVO contains: JMP <handler> = opcode 0x4EF9 + 4-byte address
-    uint32_t allocMemHandler = m_intro->readU32(execBase - 174 + 2);  // skip JMP opcode
-    uint32_t freeMemHandler  = m_intro->readU32(execBase - 186 + 2);
+    uint32_t allocMemHandler = m_intro->readU32(execBase - 198 + 2);  // skip JMP opcode
+    uint32_t freeMemHandler  = m_intro->readU32(execBase - 210 + 2);
 
     // Set execution breakpoints at handler addresses
     m_bpAllocIdx = setTraceBreakpoint(allocMemHandler);

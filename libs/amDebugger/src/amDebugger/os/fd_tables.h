@@ -1,235 +1,523 @@
 #pragma once
+#include <stddef.h>
 #include <string>
+#include <string_view>
 
 namespace amD::os {
 
-inline std::string getLvoName(const std::string& libName, int bias) {
-    if (libName == "exec.library") {
-        switch (bias) {
-            case 6: return "Supervisor";
-            case 12: return "ExitIntr";
-            case 18: return "Schedule";
-            case 24: return "Reschedule";
-            case 30: return "Switch";
-            case 36: return "Dispatch";
-            case 42: return "Exception";
-            case 48: return "InitCode";
-            case 54: return "InitStruct";
-            case 60: return "MakeLibrary";
-            case 66: return "MakeFunctions";
-            case 72: return "FindResident";
-            case 78: return "InitResident";
-            case 84: return "Alert";
-            case 90: return "Debug";
-            case 96: return "Disable";
-            case 102: return "Enable";
-            case 108: return "Forbid";
-            case 114: return "Permit";
-            case 120: return "SetSR";
-            case 126: return "SuperState";
-            case 132: return "UserState";
-            case 138: return "SetIntVector";
-            case 144: return "AddIntServer";
-            case 150: return "RemIntServer";
-            case 156: return "Cause";
-            case 162: return "Allocate";
-            case 168: return "Deallocate";
-            case 174: return "AllocMem";
-            case 180: return "AllocAbs";
-            case 186: return "FreeMem";
-            case 192: return "AvailMem";
-            case 198: return "AllocEntry";
-            case 204: return "FreeEntry";
-            case 210: return "Insert";
-            case 216: return "AddHead";
-            case 222: return "AddTail";
-            case 228: return "Remove";
-            case 234: return "RemHead";
-            case 240: return "RemTail";
-            case 246: return "Enqueue";
-            case 252: return "FindName";
-            case 258: return "AddTask";
-            case 264: return "RemTask";
-            case 270: return "FindTask";
-            case 276: return "SetTaskPri";
-            case 282: return "SetSignal";
-            case 288: return "SetExcept";
-            case 294: return "Wait";
-            case 300: return "Signal";
-            case 306: return "AllocSignal";
-            case 312: return "FreeSignal";
-            case 318: return "AllocTrap";
-            case 324: return "FreeTrap";
-            case 330: return "AddPort";
-            case 336: return "RemPort";
-            case 342: return "PutMsg";
-            case 348: return "GetMsg";
-            case 354: return "ReplyMsg";
-            case 360: return "WaitPort";
-            case 366: return "FindPort";
-            case 372: return "AddLibrary";
-            case 378: return "RemLibrary";
-            case 384: return "OldOpenLibrary";
-            case 390: return "CloseLibrary";
-            case 396: return "SetFunction";
-            case 402: return "SumLibrary";
-            case 408: return "AddDevice";
-            case 414: return "RemDevice";
-            case 420: return "OpenDevice";
-            case 426: return "CloseDevice";
-            case 432: return "DoIO";
-            case 438: return "SendIO";
-            case 444: return "CheckIO";
-            case 450: return "WaitIO";
-            case 456: return "AbortIO";
-            case 462: return "AddResource";
-            case 468: return "RemResource";
-            case 474: return "OpenResource";
-            case 552: return "OpenLibrary";
-            default: return "";
-        }
-    } else if (libName == "dos.library") {
-        switch (bias) {
-            case 30: return "Open";
-            case 36: return "Close";
-            case 42: return "Read";
-            case 48: return "Write";
-            case 54: return "Input";
-            case 60: return "Output";
-            case 66: return "Seek";
-            case 72: return "DeleteFile";
-            case 78: return "Rename";
-            case 84: return "Lock";
-            case 90: return "UnLock";
-            case 96: return "DupLock";
-            case 102: return "Examine";
-            case 108: return "ExNext";
-            case 114: return "Info";
-            case 120: return "CreateDir";
-            case 126: return "CurrentDir";
-            case 132: return "IoErr";
-            case 138: return "CreateProc";
-            case 144: return "Exit";
-            case 150: return "LoadSeg";
-            case 156: return "UnLoadSeg";
-            case 168: return "DeviceProc";
-            case 174: return "SetComment";
-            case 180: return "SetProtection";
-            case 186: return "DateStamp";
-            case 192: return "Delay";
-            case 198: return "WaitForChar";
-            case 204: return "ParentDir";
-            case 210: return "IsInteractive";
-            case 216: return "Execute";
-            default: return "";
-        }
-    } else if (libName == "graphics.library") {
-        switch (bias) {
-            case 30: return "BltBitMap";
-            case 36: return "BltTemplate";
-            case 42: return "ClearEOL";
-            case 48: return "ClearScreen";
-            case 54: return "TextLength";
-            case 60: return "Text";
-            case 66: return "SetFont";
-            case 72: return "OpenFont";
-            case 78: return "CloseFont";
-            case 84: return "AskSoftStyle";
-            case 90: return "SetSoftStyle";
-            case 96: return "AddBob";
-            case 102: return "AddVSprite";
-            case 108: return "DoCollision";
-            case 114: return "DrawGList";
-            case 120: return "InitGels";
-            case 126: return "InitMasks";
-            case 132: return "RemIBob";
-            case 138: return "RemVSprite";
-            case 144: return "SetCollision";
-            case 150: return "SortGList";
-            case 156: return "AddAnimOb";
-            case 162: return "Animate";
-            case 168: return "GetGBuffers";
-            case 174: return "InitGMasks";
-            case 180: return "DrawEllipse";
-            case 186: return "AreaEllipse";
-            case 192: return "LoadRGB4";
-            case 198: return "InitRastPort";
-            case 204: return "InitVPort";
-            case 210: return "MrgCop";
-            case 216: return "MakeVPort";
-            case 222: return "LoadView";
-            case 228: return "WaitBlit";
-            case 234: return "SetRast";
-            case 240: return "Move";
-            case 246: return "Draw";
-            case 252: return "AreaMove";
-            case 258: return "AreaDraw";
-            case 264: return "AreaEnd";
-            case 270: return "WaitBOVP";
-            case 276: return "WaitTOF";
-            case 282: return "QBlit";
-            case 288: return "InitArea";
-            case 294: return "SetRGB4";
-            case 300: return "QBSBlit";
-            case 306: return "BltClear";
-            case 312: return "RectFill";
-            case 318: return "BltPattern";
-            case 324: return "ReadPixel";
-            case 330: return "WritePixel";
-            case 336: return "Flood";
-            case 342: return "PolyDraw";
-            case 348: return "SetAPen";
-            case 354: return "SetBPen";
-            case 360: return "SetDrMd";
-            case 366: return "InitView";
-            case 372: return "CBump";
-            case 378: return "CMove";
-            case 384: return "CWait";
-            case 390: return "VBeamPos";
-            case 396: return "InitBitMap";
-            case 402: return "ScrollRaster";
-            case 408: return "WaitBOVP";
-            case 414: return "GetSprite";
-            case 420: return "FreeSprite";
-            case 426: return "ChangeSprite";
-            case 432: return "MoveSprite";
-            case 438: return "LockLayerRom";
-            case 444: return "UnlockLayerRom";
-            case 450: return "SyncSBitMap";
-            case 456: return "CopySBitMap";
-            case 462: return "OwnBlitter";
-            case 468: return "DisownBlitter";
-            case 474: return "InitTmpRas";
-            case 480: return "AskFont";
-            case 486: return "AddFont";
-            case 492: return "RemFont";
-            case 498: return "AllocRaster";
-            case 504: return "FreeRaster";
-            case 510: return "AndRectRegion";
-            case 516: return "OrRectRegion";
-            case 522: return "XorRectRegion";
-            case 528: return "FreeRegion";
-            case 534: return "ClearRectRegion";
-            case 540: return "ClearRegion";
-            case 546: return "DisposeRegion";
-            case 552: return "FreeVPortCopLists";
-            case 558: return "FreeCopList";
-            case 564: return "ClipBlit";
-            case 570: return "XorRegionRegion";
-            case 576: return "CopyRegion";
-            case 582: return "SetRaster";
-            case 588: return "AndRegionRegion";
-            case 594: return "OrRegionRegion";
-            case 600: return "SetRGB4CM";
-            case 606: return "BltBitMapRastPort";
-            case 612: return "FindColor";
-            case 618: return "GetRGB4";
-            case 624: return "SyncVBlank";
-            case 630: return "SortVPort";
-            case 636: return "UglyTest64";
-            default: return "";
-        }
+struct LvoName {
+    int bias;  // distance below the library base: a call uses -bias
+    const char* name;
+};
+
+// Public functions from the FD files of the NDK 3.2. The offsets are the same in all Kickstart versions;
+// an older Kickstart has fewer of them. The exec names 36 to 66 are private: the NDK
+// calls them execPrivate1 to 6, these are their traditional names.
+// Every table must be sorted by bias.
+inline constexpr LvoName execLvoNames[] = {
+    {30, "Supervisor"},
+    {36, "ExitIntr"},
+    {42, "Schedule"},
+    {48, "Reschedule"},
+    {54, "Switch"},
+    {60, "Dispatch"},
+    {66, "Exception"},
+    {72, "InitCode"},
+    {78, "InitStruct"},
+    {84, "MakeLibrary"},
+    {90, "MakeFunctions"},
+    {96, "FindResident"},
+    {102, "InitResident"},
+    {108, "Alert"},
+    {114, "Debug"},
+    {120, "Disable"},
+    {126, "Enable"},
+    {132, "Forbid"},
+    {138, "Permit"},
+    {144, "SetSR"},
+    {150, "SuperState"},
+    {156, "UserState"},
+    {162, "SetIntVector"},
+    {168, "AddIntServer"},
+    {174, "RemIntServer"},
+    {180, "Cause"},
+    {186, "Allocate"},
+    {192, "Deallocate"},
+    {198, "AllocMem"},
+    {204, "AllocAbs"},
+    {210, "FreeMem"},
+    {216, "AvailMem"},
+    {222, "AllocEntry"},
+    {228, "FreeEntry"},
+    {234, "Insert"},
+    {240, "AddHead"},
+    {246, "AddTail"},
+    {252, "Remove"},
+    {258, "RemHead"},
+    {264, "RemTail"},
+    {270, "Enqueue"},
+    {276, "FindName"},
+    {282, "AddTask"},
+    {288, "RemTask"},
+    {294, "FindTask"},
+    {300, "SetTaskPri"},
+    {306, "SetSignal"},
+    {312, "SetExcept"},
+    {318, "Wait"},
+    {324, "Signal"},
+    {330, "AllocSignal"},
+    {336, "FreeSignal"},
+    {342, "AllocTrap"},
+    {348, "FreeTrap"},
+    {354, "AddPort"},
+    {360, "RemPort"},
+    {366, "PutMsg"},
+    {372, "GetMsg"},
+    {378, "ReplyMsg"},
+    {384, "WaitPort"},
+    {390, "FindPort"},
+    {396, "AddLibrary"},
+    {402, "RemLibrary"},
+    {408, "OldOpenLibrary"},
+    {414, "CloseLibrary"},
+    {420, "SetFunction"},
+    {426, "SumLibrary"},
+    {432, "AddDevice"},
+    {438, "RemDevice"},
+    {444, "OpenDevice"},
+    {450, "CloseDevice"},
+    {456, "DoIO"},
+    {462, "SendIO"},
+    {468, "CheckIO"},
+    {474, "WaitIO"},
+    {480, "AbortIO"},
+    {486, "AddResource"},
+    {492, "RemResource"},
+    {498, "OpenResource"},
+    {522, "RawDoFmt"},
+    {528, "GetCC"},
+    {534, "TypeOfMem"},
+    {540, "Procure"},
+    {546, "Vacate"},
+    {552, "OpenLibrary"},
+    {558, "InitSemaphore"},
+    {564, "ObtainSemaphore"},
+    {570, "ReleaseSemaphore"},
+    {576, "AttemptSemaphore"},
+    {582, "ObtainSemaphoreList"},
+    {588, "ReleaseSemaphoreList"},
+    {594, "FindSemaphore"},
+    {600, "AddSemaphore"},
+    {606, "RemSemaphore"},
+    {612, "SumKickData"},
+    {618, "AddMemList"},
+    {624, "CopyMem"},
+    {630, "CopyMemQuick"},
+    {636, "CacheClearU"},
+    {642, "CacheClearE"},
+    {648, "CacheControl"},
+    {654, "CreateIORequest"},
+    {660, "DeleteIORequest"},
+    {666, "CreateMsgPort"},
+    {672, "DeleteMsgPort"},
+    {678, "ObtainSemaphoreShared"},
+    {684, "AllocVec"},
+    {690, "FreeVec"},
+    {696, "CreatePool"},
+    {702, "DeletePool"},
+    {708, "AllocPooled"},
+    {714, "FreePooled"},
+    {720, "AttemptSemaphoreShared"},
+    {726, "ColdReboot"},
+    {732, "StackSwap"},
+    {762, "CachePreDMA"},
+    {768, "CachePostDMA"},
+    {774, "AddMemHandler"},
+    {780, "RemMemHandler"},
+    {786, "ObtainQuickVector"},
+    {828, "NewMinList"},
+};
+
+inline constexpr LvoName dosLvoNames[] = {
+    {30, "Open"},
+    {36, "Close"},
+    {42, "Read"},
+    {48, "Write"},
+    {54, "Input"},
+    {60, "Output"},
+    {66, "Seek"},
+    {72, "DeleteFile"},
+    {78, "Rename"},
+    {84, "Lock"},
+    {90, "UnLock"},
+    {96, "DupLock"},
+    {102, "Examine"},
+    {108, "ExNext"},
+    {114, "Info"},
+    {120, "CreateDir"},
+    {126, "CurrentDir"},
+    {132, "IoErr"},
+    {138, "CreateProc"},
+    {144, "Exit"},
+    {150, "LoadSeg"},
+    {156, "UnLoadSeg"},
+    {174, "DeviceProc"},
+    {180, "SetComment"},
+    {186, "SetProtection"},
+    {192, "DateStamp"},
+    {198, "Delay"},
+    {204, "WaitForChar"},
+    {210, "ParentDir"},
+    {216, "IsInteractive"},
+    {222, "Execute"},
+    {228, "AllocDosObject"},
+    {234, "FreeDosObject"},
+    {240, "DoPkt"},
+    {246, "SendPkt"},
+    {252, "WaitPkt"},
+    {258, "ReplyPkt"},
+    {264, "AbortPkt"},
+    {270, "LockRecord"},
+    {276, "LockRecords"},
+    {282, "UnLockRecord"},
+    {288, "UnLockRecords"},
+    {294, "SelectInput"},
+    {300, "SelectOutput"},
+    {306, "FGetC"},
+    {312, "FPutC"},
+    {318, "UnGetC"},
+    {324, "FRead"},
+    {330, "FWrite"},
+    {336, "FGets"},
+    {342, "FPuts"},
+    {348, "VFWritef"},
+    {354, "VFPrintf"},
+    {360, "Flush"},
+    {366, "SetVBuf"},
+    {372, "DupLockFromFH"},
+    {378, "OpenFromLock"},
+    {384, "ParentOfFH"},
+    {390, "ExamineFH"},
+    {396, "SetFileDate"},
+    {402, "NameFromLock"},
+    {408, "NameFromFH"},
+    {414, "SplitName"},
+    {420, "SameLock"},
+    {426, "SetMode"},
+    {432, "ExAll"},
+    {438, "ReadLink"},
+    {444, "MakeLink"},
+    {450, "ChangeMode"},
+    {456, "SetFileSize"},
+    {462, "SetIoErr"},
+    {468, "Fault"},
+    {474, "PrintFault"},
+    {480, "ErrorReport"},
+    {492, "Cli"},
+    {498, "CreateNewProc"},
+    {504, "RunCommand"},
+    {510, "GetConsoleTask"},
+    {516, "SetConsoleTask"},
+    {522, "GetFileSysTask"},
+    {528, "SetFileSysTask"},
+    {534, "GetArgStr"},
+    {540, "SetArgStr"},
+    {546, "FindCliProc"},
+    {552, "MaxCli"},
+    {558, "SetCurrentDirName"},
+    {564, "GetCurrentDirName"},
+    {570, "SetProgramName"},
+    {576, "GetProgramName"},
+    {582, "SetPrompt"},
+    {588, "GetPrompt"},
+    {594, "SetProgramDir"},
+    {600, "GetProgramDir"},
+    {606, "SystemTagList"},
+    {612, "AssignLock"},
+    {618, "AssignLate"},
+    {624, "AssignPath"},
+    {630, "AssignAdd"},
+    {636, "RemAssignList"},
+    {642, "GetDeviceProc"},
+    {648, "FreeDeviceProc"},
+    {654, "LockDosList"},
+    {660, "UnLockDosList"},
+    {666, "AttemptLockDosList"},
+    {672, "RemDosEntry"},
+    {678, "AddDosEntry"},
+    {684, "FindDosEntry"},
+    {690, "NextDosEntry"},
+    {696, "MakeDosEntry"},
+    {702, "FreeDosEntry"},
+    {708, "IsFileSystem"},
+    {714, "Format"},
+    {720, "Relabel"},
+    {726, "Inhibit"},
+    {732, "AddBuffers"},
+    {738, "CompareDates"},
+    {744, "DateToStr"},
+    {750, "StrToDate"},
+    {756, "InternalLoadSeg"},
+    {762, "InternalUnLoadSeg"},
+    {768, "NewLoadSeg"},
+    {774, "AddSegment"},
+    {780, "FindSegment"},
+    {786, "RemSegment"},
+    {792, "CheckSignal"},
+    {798, "ReadArgs"},
+    {804, "FindArg"},
+    {810, "ReadItem"},
+    {816, "StrToLong"},
+    {822, "MatchFirst"},
+    {828, "MatchNext"},
+    {834, "MatchEnd"},
+    {840, "ParsePattern"},
+    {846, "MatchPattern"},
+    {858, "FreeArgs"},
+    {870, "FilePart"},
+    {876, "PathPart"},
+    {882, "AddPart"},
+    {888, "StartNotify"},
+    {894, "EndNotify"},
+    {900, "SetVar"},
+    {906, "GetVar"},
+    {912, "DeleteVar"},
+    {918, "FindVar"},
+    {930, "CliInitNewcli"},
+    {936, "CliInitRun"},
+    {942, "WriteChars"},
+    {948, "PutStr"},
+    {954, "VPrintf"},
+    {966, "ParsePatternNoCase"},
+    {972, "MatchPatternNoCase"},
+    {984, "SameDevice"},
+    {990, "ExAllEnd"},
+    {996, "SetOwner"},
+    {1014, "VolumeRequestHook"},
+    {1026, "GetCurrentDir"},
+    {1128, "PutErrStr"},
+    {1134, "ErrorOutput"},
+    {1140, "SelectError"},
+    {1152, "DoShellMethodTagList"},
+    {1158, "ScanStackToken"},
+};
+
+inline constexpr LvoName graphicsLvoNames[] = {
+    {30, "BltBitMap"},
+    {36, "BltTemplate"},
+    {42, "ClearEOL"},
+    {48, "ClearScreen"},
+    {54, "TextLength"},
+    {60, "Text"},
+    {66, "SetFont"},
+    {72, "OpenFont"},
+    {78, "CloseFont"},
+    {84, "AskSoftStyle"},
+    {90, "SetSoftStyle"},
+    {96, "AddBob"},
+    {102, "AddVSprite"},
+    {108, "DoCollision"},
+    {114, "DrawGList"},
+    {120, "InitGels"},
+    {126, "InitMasks"},
+    {132, "RemIBob"},
+    {138, "RemVSprite"},
+    {144, "SetCollision"},
+    {150, "SortGList"},
+    {156, "AddAnimOb"},
+    {162, "Animate"},
+    {168, "GetGBuffers"},
+    {174, "InitGMasks"},
+    {180, "DrawEllipse"},
+    {186, "AreaEllipse"},
+    {192, "LoadRGB4"},
+    {198, "InitRastPort"},
+    {204, "InitVPort"},
+    {210, "MrgCop"},
+    {216, "MakeVPort"},
+    {222, "LoadView"},
+    {228, "WaitBlit"},
+    {234, "SetRast"},
+    {240, "Move"},
+    {246, "Draw"},
+    {252, "AreaMove"},
+    {258, "AreaDraw"},
+    {264, "AreaEnd"},
+    {270, "WaitTOF"},
+    {276, "QBlit"},
+    {282, "InitArea"},
+    {288, "SetRGB4"},
+    {294, "QBSBlit"},
+    {300, "BltClear"},
+    {306, "RectFill"},
+    {312, "BltPattern"},
+    {318, "ReadPixel"},
+    {324, "WritePixel"},
+    {330, "Flood"},
+    {336, "PolyDraw"},
+    {342, "SetAPen"},
+    {348, "SetBPen"},
+    {354, "SetDrMd"},
+    {360, "InitView"},
+    {366, "CBump"},
+    {372, "CMove"},
+    {378, "CWait"},
+    {384, "VBeamPos"},
+    {390, "InitBitMap"},
+    {396, "ScrollRaster"},
+    {402, "WaitBOVP"},
+    {408, "GetSprite"},
+    {414, "FreeSprite"},
+    {420, "ChangeSprite"},
+    {426, "MoveSprite"},
+    {432, "LockLayerRom"},
+    {438, "UnlockLayerRom"},
+    {444, "SyncSBitMap"},
+    {450, "CopySBitMap"},
+    {456, "OwnBlitter"},
+    {462, "DisownBlitter"},
+    {468, "InitTmpRas"},
+    {474, "AskFont"},
+    {480, "AddFont"},
+    {486, "RemFont"},
+    {492, "AllocRaster"},
+    {498, "FreeRaster"},
+    {504, "AndRectRegion"},
+    {510, "OrRectRegion"},
+    {516, "NewRegion"},
+    {522, "ClearRectRegion"},
+    {528, "ClearRegion"},
+    {534, "DisposeRegion"},
+    {540, "FreeVPortCopLists"},
+    {546, "FreeCopList"},
+    {552, "ClipBlit"},
+    {558, "XorRectRegion"},
+    {564, "FreeCprList"},
+    {570, "GetColorMap"},
+    {576, "FreeColorMap"},
+    {582, "GetRGB4"},
+    {588, "ScrollVPort"},
+    {594, "UCopperListInit"},
+    {600, "FreeGBuffers"},
+    {606, "BltBitMapRastPort"},
+    {612, "OrRegionRegion"},
+    {618, "XorRegionRegion"},
+    {624, "AndRegionRegion"},
+    {630, "SetRGB4CM"},
+    {636, "BltMaskBitMapRastPort"},
+    {654, "AttemptLockLayerRom"},
+    {660, "GfxNew"},
+    {666, "GfxFree"},
+    {672, "GfxAssociate"},
+    {678, "BitMapScale"},
+    {684, "ScalerDiv"},
+    {690, "TextExtent"},
+    {696, "TextFit"},
+    {702, "GfxLookUp"},
+    {708, "VideoControl"},
+    {714, "OpenMonitor"},
+    {720, "CloseMonitor"},
+    {726, "FindDisplayInfo"},
+    {732, "NextDisplayInfo"},
+    {756, "GetDisplayInfoData"},
+    {762, "FontExtent"},
+    {768, "ReadPixelLine8"},
+    {774, "WritePixelLine8"},
+    {780, "ReadPixelArray8"},
+    {786, "WritePixelArray8"},
+    {792, "GetVPModeID"},
+    {798, "ModeNotAvailable"},
+    {804, "WeighTAMatch"},
+    {810, "EraseRect"},
+    {816, "ExtendFont"},
+    {822, "StripFont"},
+    {828, "CalcIVG"},
+    {834, "AttachPalExtra"},
+    {840, "ObtainBestPenA"},
+    {852, "SetRGB32"},
+    {858, "GetAPen"},
+    {864, "GetBPen"},
+    {870, "GetDrMd"},
+    {876, "GetOutlinePen"},
+    {882, "LoadRGB32"},
+    {888, "SetChipRev"},
+    {894, "SetABPenDrMd"},
+    {900, "GetRGB32"},
+    {918, "AllocBitMap"},
+    {924, "FreeBitMap"},
+    {930, "GetExtSpriteA"},
+    {936, "CoerceMode"},
+    {942, "ChangeVPBitMap"},
+    {948, "ReleasePen"},
+    {954, "ObtainPen"},
+    {960, "GetBitMapAttr"},
+    {966, "AllocDBufInfo"},
+    {972, "FreeDBufInfo"},
+    {978, "SetOutlinePen"},
+    {984, "SetWriteMask"},
+    {990, "SetMaxPen"},
+    {996, "SetRGB32CM"},
+    {1002, "ScrollRasterBF"},
+    {1008, "FindColor"},
+    {1020, "AllocSpriteDataA"},
+    {1026, "ChangeExtSpriteA"},
+    {1032, "FreeSpriteData"},
+    {1038, "SetRPAttrsA"},
+    {1044, "GetRPAttrsA"},
+    {1050, "BestModeIDA"},
+    {1056, "WriteChunkyPixels"},
+};
+
+template <size_t N>
+constexpr std::string_view findLvoName(const LvoName (&table)[N], int bias) {
+    size_t lo = 0;
+    size_t hi = N;
+    while (lo < hi) {
+        const size_t mid = lo + (hi - lo) / 2;
+        if (table[mid].bias < bias)
+            lo = mid + 1;
+        else
+            hi = mid;
     }
+    return lo < N && table[lo].bias == bias ? std::string_view(table[lo].name) : std::string_view();
+}
+
+template <size_t N>
+constexpr bool isValidLvoTable(const LvoName (&table)[N]) {
+    for (size_t i = 0; i < N; i++) {
+        if (table[i].bias < 30 || table[i].bias % 6 != 0 || (i > 0 && table[i].bias <= table[i - 1].bias))
+            return false;
+    }
+    return true;
+}
+
+static_assert(isValidLvoTable(execLvoNames));
+static_assert(isValidLvoTable(dosLvoNames));
+static_assert(isValidLvoTable(graphicsLvoNames));
+
+// Known offsets spread over the tables
+static_assert(findLvoName(execLvoNames, 6).empty());
+static_assert(findLvoName(execLvoNames, 30) == "Supervisor");
+static_assert(findLvoName(execLvoNames, 120) == "Disable");
+static_assert(findLvoName(execLvoNames, 198) == "AllocMem");
+static_assert(findLvoName(execLvoNames, 210) == "FreeMem");
+static_assert(findLvoName(execLvoNames, 288) == "RemTask");
+static_assert(findLvoName(execLvoNames, 552) == "OpenLibrary");
+static_assert(findLvoName(execLvoNames, 684) == "AllocVec");
+static_assert(findLvoName(dosLvoNames, 30) == "Open");
+static_assert(findLvoName(dosLvoNames, 150) == "LoadSeg");
+static_assert(findLvoName(dosLvoNames, 222) == "Execute");
+static_assert(findLvoName(graphicsLvoNames, 222) == "LoadView");
+static_assert(findLvoName(graphicsLvoNames, 270) == "WaitTOF");
+static_assert(findLvoName(graphicsLvoNames, 456) == "OwnBlitter");
+
+inline std::string getLvoName(const std::string& libName, int bias) {
+    if (libName == "exec.library")
+        return std::string(findLvoName(execLvoNames, bias));
+    if (libName == "dos.library")
+        return std::string(findLvoName(dosLvoNames, bias));
+    if (libName == "graphics.library")
+        return std::string(findLvoName(graphicsLvoNames, bias));
     return "";
 }
 

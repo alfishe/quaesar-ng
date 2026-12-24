@@ -516,13 +516,13 @@ Because `RemTask()` is a complex exec.library function that expects to run in gu
 ```cpp
 void TaskController::killTask(uint32_t taskAddr) {
     // Use native2amiga pipe to call RemTask(taskAddr)
-    // RemTask is LVO -264 in exec.library
+    // RemTask is LVO -288 in exec.library
     //
     // The pipe sends a request that is drained by exter_int_helper()
     // on the next emulator iteration. It sets up:
     //   A6 = ExecBase
     //   A1 = taskAddr
-    //   JSR [ExecBase - 264]  (RemTask)
+    //   JSR [ExecBase - 288]  (RemTask)
     //
     // After the call completes, the task is fully cleaned up by exec.
     m_pendingKillRequests.push(taskAddr);
@@ -575,7 +575,7 @@ sequenceDiagram
     participant Exec as exec.library
 
     Dbg->>Pipe: Queue RemTask(taskAddr)
-    Note over Pipe: LVO -264, A1 = taskAddr
+    Note over Pipe: LVO -288, A1 = taskAddr
     Pipe->>Guest: Trigger exter_int_helper()
     Guest->>Exec: JSR RemTask(A1=task)
     Exec->>Exec: Forbid()
@@ -592,7 +592,7 @@ The `native2amiga` pipe mechanism (already used by `uae_ShellExecute()` and `uae
 
 1. The debugger queues a message on the `native2amiga_pending` smp_comm_pipe.
 2. On the next emulator iteration, `exter_int_helper()` in `filesys.cpp` drains the pipe.
-3. The guest executes `CallLib(ctx, execBase, -264)` with `A1 = taskAddr`.
+3. The guest executes `CallLib(ctx, execBase, -288)` with `A1 = taskAddr`.
 4. `RemTask()` runs in full guest context, performing all cleanup.
 
 ### 5.3 Path B: Process Kill (DOS + RemTask)
