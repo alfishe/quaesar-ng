@@ -129,6 +129,7 @@ static int uae_thread_main_func(void*) {
     }
 
     ::real_main(0, nullptr);  // call main function of UAE emulator
+    UaeServerThread::get()->onUaeThreadEnd();
     return 0;
 }
 
@@ -302,6 +303,9 @@ void UaeServerThread::initialize() {
 void UaeServerThread::destroy() {
     m_isDestroying = true;
     uae_quit();
+    // A paused UAE thread does not see the request to quit: resume it before waiting for its end
+    if (m_isPaused)
+        resumeEmulation();
     if (m_pConsoleQueue) {
         qd::logInfo("Waiting UAE thread over ...");
         execConsoleCmd("q");
@@ -313,10 +317,6 @@ void UaeServerThread::destroy() {
         SAFE_DELETE(m_pConsoleQueue);
         SAFE_DELETE(m_onUaeInitialized);
     }
-
-    // If paused, resume to unblock the UAE thread
-    if (m_isPaused)
-        resumeEmulation();
 
     delete[] m_pAmigaBuffer;
     m_pAmigaBuffer = nullptr;
@@ -332,6 +332,24 @@ UaeServerThread::~UaeServerThread() {
 void UaeServerThread::setUaeInitialized(bool) {
     ASSERT_AND_DO(m_onUaeInitialized, return);
     m_onUaeInitialized->set();
+}
+
+void UaeServerThread::onUaeStartFailed() {
+    s_hasStartFailed = true;
+    fprintf(stderr,
+            "ERROR: UAE cannot run this configuration: Kickstart '%s' with cpu_model=%d, cpu_24bit_addressing=%s.\n"
+            "Choose a Kickstart ROM for this CPU or another CPU, for example -s cpu_model=68020.\n",
+            ::currprefs.romfile, ::currprefs.cpu_model, ::currprefs.address_space_24 ? "true" : "false");
+}
+
+// Runs on the UAE thread. When the emulation ends by itself, the application must end too.
+void UaeServerThread::onUaeThreadEnd() {
+    if (m_isDestroying)
+        return;
+    m_onUaeInitialized->set();  // initialize() may still wait for it
+    SDL_Event event = {};
+    event.type = SDL_QUIT;
+    SDL_PushEvent(&event);
 }
 
 uint32_t* UaeServerThread::_lockUaeScreenTexBuf(int amiga_width, int amiga_height) {

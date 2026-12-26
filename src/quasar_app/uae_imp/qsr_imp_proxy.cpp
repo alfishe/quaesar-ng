@@ -10,6 +10,11 @@ void qsr_setUaeInitiized(bool init) {
 }
 
 
+void qsr_onUaeStartFailed() {
+    UaeServerThread::get()->onUaeStartFailed();
+}
+
+
 uint32_t* qsr_lockUaeScreenTexBuf(int amiga_width, int amiga_height) {
     return g_pUaeThread->_lockUaeScreenTexBuf(amiga_width, amiga_height);
 }

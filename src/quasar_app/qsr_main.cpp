@@ -5,6 +5,7 @@
 #include <qd/thread/thread.h>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 #include <memory>
 #include "amDebugger/debuggerWndApp.h"
 #include "cli11/CLI11.hpp"
@@ -15,6 +16,7 @@
 #include "qsr_operations.h"           // isSnapshotFile
 #include "quaesar.h"
 #include "recording/qsr_recorder.h"
+#include "uae_imp/uae_server_thread.h"
 #include "vm_player_selector.h"  // VmPlayersSelector::isKnownCoreId
 
 
@@ -193,8 +195,11 @@ int SDL_main(int argc, char* argv[]) {
 
     // initialize NFD
     // Only the file dialogs need it, and it needs a desktop session: without one (headless) run on
-    const bool nfdReady = NFD_Init() == NFD_OKAY;
-    if (!nfdReady)
+    // On macOS it also puts an icon in the Dock, so do not start it for a video driver without windows
+    const char* videoDriver = SDL_GetCurrentVideoDriver();
+    const bool isHeadless = videoDriver && (!strcmp(videoDriver, "dummy") || !strcmp(videoDriver, "offscreen"));
+    const bool nfdReady = !isHeadless && NFD_Init() == NFD_OKAY;
+    if (!nfdReady && !isHeadless)
         fprintf(stderr, "NFD_Init failed, file dialogs are not available: %s\n", NFD_GetError());
 
     // app main loop
@@ -208,5 +213,5 @@ int SDL_main(int argc, char* argv[]) {
     if (nfdReady)
         NFD_Quit();
     SDL_QuitSubSystem(SDL_INIT_AUDIO);
-    return qsr::recording::failed() ? 1 : 0;
+    return UaeServerThread::hasStartFailed() || qsr::recording::failed() ? 1 : 0;
 }

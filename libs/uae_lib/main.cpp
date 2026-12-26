@@ -812,6 +812,7 @@ void fixup_prefs (struct uae_prefs *p, bool userconfig)
 
 int quit_program = 0;
 static int restart_program;
+extern void qsr_onUaeStartFailed (void);
 static TCHAR restart_config[MAX_DPATH];
 static int default_config;
 
@@ -1293,6 +1294,12 @@ void real_main (int argc, TCHAR **argv)
 			restart_program = 1;
 		leave_program ();
 		quit_program = 0;
+		// UAE restarts itself to show its settings GUI after an error (ROM and CPU do not fit). There is no such
+		// GUI here: the same configuration fails again, and the loop never sees the request to quit.
+		if (restart_program) {
+			restart_program = 0;
+			qsr_onUaeStartFailed ();
+		}
 	}
 	zfile_exit ();
 }

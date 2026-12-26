@@ -1,5 +1,6 @@
 #pragma once
 #include <SDL.h>
+#include <atomic>
 #include <deque>
 #include "amDebugger/dbgConnection.h"
 #include "amDebugger/debuggerServer.h"
@@ -26,8 +27,9 @@ class UaeServerThread : public qsr::IVmClientPlayer {
     std::deque<SDL_Event> m_sdlEventsQueue;
     class UaeConsoleQueue* m_pConsoleQueue = nullptr;
     std::deque<qtd::unique_ptr<qd::operation::BaseOpArgs>> m_pClientOpsStack;
-    bool m_isDestroying = false;
-    bool m_isPaused = false;
+    std::atomic<bool> m_isDestroying{false};
+    std::atomic<bool> m_isPaused{false};
+    inline static std::atomic<bool> s_hasStartFailed{false};  // still needed after the end of the thread object
     qd::ThreadEvent* m_pauseEvent = nullptr;
 
 public:
@@ -46,6 +48,15 @@ public:
     void initialize();
     void destroy();
     void setUaeInitialized(bool);
+    void onUaeStartFailed();
+    void onUaeThreadEnd();
+
+    virtual bool hasInitFailed() const override {
+        return s_hasStartFailed;
+    }
+    static bool hasStartFailed() {
+        return s_hasStartFailed;
+    }
 
     virtual int getScrFrameNo() override;
     virtual IVm::VM* getVm() const override;
