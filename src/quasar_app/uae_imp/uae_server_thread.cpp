@@ -86,7 +86,14 @@ public:
 };  // class UaeConsoleQueue
 //////////////////////////////////////////////////////////////////////////
 
+#ifdef WITH_PPC
+extern void qsr_setEmulationThread();
+#endif
+
 static int uae_thread_main_func(void*) {
+#ifdef WITH_PPC
+    qsr_setEmulationThread();
+#endif
     // Apply Quaesar user-facing defaults BEFORE -s parsing so the user can
     // override any of them from the command line.
     currprefs.cpu_cycle_exact = true;

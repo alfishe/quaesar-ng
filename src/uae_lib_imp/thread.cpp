@@ -131,11 +131,20 @@ uae_u32 atomic_bit_test_and_reset(volatile uae_atomic* p, uae_u32 v) {
 #else
 
 uae_atomic atomic_and(volatile uae_atomic* p, uae_u32 v) {
+#ifdef WITH_PPC
+    // The previous value, like InterlockedAnd(): check_uae_int_request() needs it for interrupts of the PPC thread.
+    return __atomic_fetch_and(p, v, __ATOMIC_SEQ_CST);
+#else
     return __atomic_and_fetch(p, v, __ATOMIC_SEQ_CST);
+#endif
 }
 
 uae_atomic atomic_or(volatile uae_atomic* p, uae_u32 v) {
+#ifdef WITH_PPC
+    return __atomic_fetch_or(p, v, __ATOMIC_SEQ_CST);
+#else
     return __atomic_or_fetch(p, v, __ATOMIC_SEQ_CST);
+#endif
 }
 
 uae_atomic atomic_inc(volatile uae_atomic* p) {

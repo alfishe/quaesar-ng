@@ -201,6 +201,47 @@ quaesar disk1.adf -k roms/kick13.rom -s floppy1=disk2.adf -s floppy2=disk3.adf
 
 More recipes in [`doc/user_guide.md`](../doc/user_guide.md), Chapter 9.
 
+### PowerPC boards (build option `PPC`)
+
+Needs a build with `-DPPC=ON`, see
+[Build System](09-build-system.md#powerpc-accelerator-boards-optional-off-by-default).
+An A4000 with a CyberStormPPC and one SCSI disk:
+
+```bash
+quaesar -k roms/kick31-a4000.rom \
+  -s cpu_model=68060 -s fpu_model=68060 -s cpu_24bit_addressing=false \
+  -s cpu_compatible=false -s cpu_speed=max \
+  -s chipset=aga -s chipset_compatible=A4000 -s chipmem_size=4 -s bogomem_size=0 \
+  -s mbresmem_size=128 \
+  -s cpuboard_type=CyberStormPPC -s cpuboardmem1_size=128 \
+  -s cpuboard_rom_file=roms/cyberstormppc.rom \
+  -s ppc_model=manual -s ppc_implementation=qemu \
+  -s hardfile2=rw,DH0:system.hdf,0,0,0,512,0,,scsi0
+```
+
+| Key | Values | Effect |
+|-----|--------|--------|
+| `cpuboard_type` | `CyberStormPPC`, `BlizzardPPC` | The board. |
+| `cpuboard_rom_file` | path | Flash ROM of the board, required. The guest can write to it: use a copy. Not supplied, like Kickstart. |
+| `cpuboardmem1_size` | MB | Memory on the board. |
+| `ppc_model` | `manual`, `automatic`, or a QEMU model such as `604e` | `manual`: the board of `cpuboard_type` with its usual processor (604e or 603ev). `automatic`: also selects the board by `chipset_compatible`. |
+| `ppc_implementation` | `auto`, `qemu` | The only implementation in this build is `qemu`. |
+
+In `hardfile2`, `scsi0` to `scsi6` are the units on the SCSI controller of the board.
+
+Known limits:
+
+- The 68k is interpreted; the PowerPC code is translated by QEMU. Timing and
+  clock rates have no relation to a real board.
+- No graphics card, so systems that run on the PowerPC use the native chipset.
+- The CyberStormPPC was tested with AmigaOS 4.1 Final Edition on a Kickstart 3.1
+  ROM. The BlizzardPPC is compiled but was not tested.
+- On a heavily loaded host a boot of AmigaOS 4.1 can stop for good while
+  `graphics.library` initializes: the guest polls CIA timers and misses the moment.
+  Start the emulator again.
+- If the library is missing, a message is printed and the machine starts without
+  a running PowerPC.
+
 ### Composed hard drives (`*.amicompose.json`, `*.amicompose.yaml`)
 
 With `-DAMIDISK_DIR=<path to an amidisk checkout>` at configure time, a

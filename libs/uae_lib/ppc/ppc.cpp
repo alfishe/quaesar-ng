@@ -6,6 +6,7 @@
 #include "threaddep/thread.h"
 #include "machdep/rpt.h"
 #include "memory.h"
+#include "newcpu.h"
 #include "cpuboard.h"
 #include "debug.h"
 #include "custom.h"
@@ -32,7 +33,7 @@
 
 #define TRACE(format, ...) write_log(_T("PPC: ") format, ## __VA_ARGS__)
 
-#ifdef WINUAE
+#ifdef WIN32
 #define WIN32_SPINLOCK
 #endif
 
@@ -41,14 +42,15 @@ static volatile int spinlock_cnt;
 #endif
 
 static volatile bool ppc_spinlock_waiting;
+static volatile bool qemu_ppc_jit_flush_pending;
 
 #ifdef WIN32_SPINLOCK
 #define CRITICAL_SECTION_SPIN_COUNT 5000
 static CRITICAL_SECTION ppc_cs1, ppc_cs2;
 static bool ppc_cs_initialized;
 #else
-#include <glib.h>
-static GMutex mutex, mutex2;
+#include <mutex>
+static std::mutex ppc_mutex, ppc_mutex2;
 #endif
 
 void uae_ppc_spinlock_get(void)
@@ -60,11 +62,11 @@ void uae_ppc_spinlock_get(void)
 	ppc_spinlock_waiting = false;
 	LeaveCriticalSection(&ppc_cs2);
 #else
-	g_mutex_lock(&mutex2);
+	ppc_mutex2.lock();
 	ppc_spinlock_waiting = true;
-	g_mutex_lock(&mutex);
+	ppc_mutex.lock();
 	ppc_spinlock_waiting = false;
-	g_mutex_unlock(&mutex2);
+	ppc_mutex2.unlock();
 #endif
 #if SPINLOCK_DEBUG
 	if (spinlock_cnt != 0)
@@ -83,7 +85,7 @@ void uae_ppc_spinlock_release(void)
 #ifdef WIN32_SPINLOCK
 	LeaveCriticalSection(&ppc_cs1);
 #else
-	g_mutex_unlock(&mutex);
+	ppc_mutex.unlock();
 #endif
 }
 
@@ -134,6 +136,12 @@ static void PPCCALL dummy_ppc_cpu_run_single(int count) { }
 //static uint64_t PPCCALL dummy_ppc_cpu_get_dec(void) { return 0; }
 //static void PPCCALL dummy_ppc_cpu_do_dec(int value) { }
 
+/* Without the library uae_ppc_interrupt() and the memory mapping still run:
+ * the 68k side of the board works, the PowerPC never starts. */
+static bool PPCCALL dummy_ppc_in_cpu_thread(void) { return false; }
+static void PPCCALL dummy_ppc_external_interrupt(bool active) { }
+static int PPCCALL dummy_ppc_lock(int mode) { return 0; }
+
 static void PPCCALL dummy_ppc_cpu_pause(int pause)
 {
     UAE_LOG_STUB("pause=%d\n", pause);
@@ -157,6 +165,7 @@ typedef void (PPCCALL *ppc_cpu_pause_function)(int pause);
 typedef bool (PPCCALL *ppc_cpu_check_state_function)(int state);
 typedef void (PPCCALL *ppc_cpu_set_state_function)(int state);
 typedef void (PPCCALL *ppc_cpu_reset_function)(void);
+typedef void (PPCCALL *ppc_cpu_flush_jit_function)(void);
 
 /* Function pointers to active PPC implementation */
 
@@ -182,6 +191,7 @@ static struct impl {
 	ppc_cpu_check_state_function check_state;
 	ppc_cpu_set_state_function set_state;
 	ppc_cpu_reset_function reset;
+	ppc_cpu_flush_jit_function flush_jit;
 	qemu_uae_ppc_in_cpu_thread_function in_cpu_thread;
 	qemu_uae_ppc_external_interrupt_function external_interrupt;
 	qemu_uae_lock_function lock;
@@ -201,6 +211,9 @@ static void load_dummy_implementation(void)
 	impl.run_continuous = dummy_ppc_cpu_run_continuous;
 	impl.run_single = dummy_ppc_cpu_run_single;
 	impl.pause = dummy_ppc_cpu_pause;
+	impl.in_cpu_thread = dummy_ppc_in_cpu_thread;
+	impl.external_interrupt = dummy_ppc_external_interrupt;
+	impl.lock = dummy_ppc_lock;
 }
 
 static void uae_patch_library_ppc(UAE_DLHANDLE handle)
@@ -248,6 +261,10 @@ static bool load_qemu_implementation(void)
 	impl.check_state = (ppc_cpu_check_state_function) uae_dlsym(handle, "ppc_cpu_check_state");
 	impl.set_state = (ppc_cpu_set_state_function) uae_dlsym(handle, "ppc_cpu_set_state");
 	impl.reset = (ppc_cpu_reset_function) uae_dlsym(handle, "ppc_cpu_reset");
+	impl.flush_jit = (ppc_cpu_flush_jit_function) uae_dlsym(handle, "ppc_cpu_flush_jit");
+	if (impl.flush_jit) {
+		write_log(_T("PPC: Imported optional ppc_cpu_flush_jit\n"));
+	}
 	impl.in_cpu_thread = (qemu_uae_ppc_in_cpu_thread_function) uae_dlsym(handle, "qemu_uae_ppc_in_cpu_thread");
 	impl.lock = (qemu_uae_lock_function) uae_dlsym(handle, "qemu_uae_lock");
 
@@ -310,6 +327,22 @@ static bool using_qemu(void)
 static bool using_pearpc(void)
 {
 	return ppc_implementation == PPC_IMPLEMENTATION_PEARPC;
+}
+
+void uae_ppc_mark_code_cache_dirty(void)
+{
+	qemu_ppc_jit_flush_pending = true;
+}
+
+static void request_qemu_ppc_jit_flush(void)
+{
+	/* OS3.x/WarpOS can patch PPC code/page tables from the m68k side,
+	 * bypassing QEMU's PPC softmmu. Flush once at the next m68k->PPC handoff. */
+	if (!qemu_ppc_jit_flush_pending || !using_qemu() || !impl.flush_jit || regs.halted) {
+		return;
+	}
+	qemu_ppc_jit_flush_pending = false;
+	impl.flush_jit();
 }
 
 enum PPCLockMethod {
@@ -387,6 +420,11 @@ static void initialize(void)
 	uae_ppc_spinlock_get();
 }
 
+static char *region_name(const TCHAR *name)
+{
+	return ua(name ? name : _T("unnamed"));
+}
+
 static void map_banks(void)
 {
 	if (impl.map_memory == NULL) {
@@ -401,14 +439,16 @@ static void map_banks(void)
 
 	PPCMemoryRegion regions[UAE_MEMORY_REGIONS_MAX];
 	UaeMemoryMap map;
+#ifdef DEBUGGER
 	uae_memory_map(&map);
+#endif
 
 	for (int i = 0; i < map.num_regions; i++) {
 		UaeMemoryRegion *r = &map.regions[i];
 		PPCMemoryRegion *pr = &regions[i];
 		pr->start = r->start;
 		pr->size = r->size;
-		pr->name = ua(r->name);
+		pr->name = region_name(r->name);
 		pr->alias = r->alias;
 		pr->memory = r->memory;
 	}
@@ -486,7 +526,7 @@ static void ppc_map_banks2(uae_u32 start, uae_u32 size, const TCHAR *name, void 
 	PPCMemoryRegion r;
 	r.start = start;
 	r.size = size;
-	r.name = ua(name);
+	r.name = region_name(name);
 	r.alias = remove ? 0xffffffff : 0;
 	r.memory = addr;
 
@@ -498,7 +538,7 @@ static void ppc_map_banks2(uae_u32 start, uae_u32 size, const TCHAR *name, void 
 		ppc_map_region(&r, dolock);
 		r.start = start + RTAREA_DATAREGION;
 		r.size = size - RTAREA_DATAREGION;
-		r.name = ua(name);
+		r.name = region_name(name);
 		r.alias = remove ? 0xffffffff : 0;
 		r.memory = NULL;
 	} else if (r.start == uaeboard_base && uaeboard_base && direct) {
@@ -508,7 +548,7 @@ static void ppc_map_banks2(uae_u32 start, uae_u32 size, const TCHAR *name, void 
 		ppc_map_region(&r, dolock);
 		r.start = start + UAEBOARD_DATAREGION_START;
 		r.size = UAEBOARD_DATAREGION_SIZE;
-		r.name = ua(name);
+		r.name = region_name(name);
 		r.alias = remove ? 0xffffffff : 0;
 		r.memory = uaeboard_bank.baseaddr + UAEBOARD_DATAREGION_START;
 	}
@@ -597,6 +637,7 @@ static void uae_ppc_cpu_reset(void)
 
 	if (using_qemu()) {
 		impl.reset();
+		qemu_ppc_jit_flush_pending = true;
 	} else if (using_pearpc()) {
 		write_log(_T("PPC: Init\n"));
 		impl.set_pc(0, 0xfff00100);
@@ -625,6 +666,7 @@ static void ppc_thread(void *v)
 void uae_ppc_execute_check(void)
 {
 	if (ppc_spinlock_waiting) {
+		request_qemu_ppc_jit_flush();
 		uae_ppc_spinlock_release();
 		uae_ppc_spinlock_get();
 	}
@@ -632,6 +674,7 @@ void uae_ppc_execute_check(void)
 
 void uae_ppc_execute_quick()
 {
+	request_qemu_ppc_jit_flush();
 	uae_ppc_spinlock_release();
 	sleep_millis_main(1);
 	uae_ppc_spinlock_get();
@@ -863,7 +906,7 @@ void uae_ppc_cpu_reboot(void)
 			//qemu_uae_ppc_start();
 			impl.set_state(PPC_CPU_STATE_RUNNING);
 			//set_and_wait_for_state(PPC_CPU_STATE_RUNNING, 0);
-		} else {
+		} else if (using_pearpc()) {
 			uae_start_thread(NULL, ppc_thread, NULL, NULL);
 		}
 	} else if (using_qemu()) {
@@ -937,7 +980,7 @@ void uae_ppc_interrupt(bool active)
 		return;
 	}
 
-	PPCLockStatus status = get_ppc_lock(PPC_KEEP_SPINLOCK);
+	PPCLockStatus status = get_ppc_lock(PPC_RELEASE_SPINLOCK);
 	impl.external_interrupt(active);
 	release_ppc_lock(status);
 }

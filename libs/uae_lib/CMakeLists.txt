@@ -116,8 +116,25 @@ set(UAE_SOURCE_LIST
     blit.h
 )
 
+# PowerPC accelerator boards, see docs/09-build-system.md. sysconfig.h leaves these switches off.
+if (PPC)
+    list(APPEND UAE_SOURCE_LIST
+        cpuboard.cpp
+        ncr_scsi.cpp
+        ppc/ppc.cpp
+        ppc/ppcd.cpp
+        qemuvga/lsi53c710.cpp
+        qemuvga/lsi53c895a.cpp
+        qemuvga/qemu.cpp
+        qemuvga/qemuuaeglue.cpp
+    )
+endif()
+
 add_library(uae_lib ${UAE_SOURCE_LIST})
 target_compile_definitions(uae_lib PRIVATE -D_HAS_STD_BYTE=0)
+if (PPC)
+    target_compile_definitions(uae_lib PUBLIC WITH_PPC WITH_QEMU_CPU NCR)
+endif()
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${UAE_SOURCE_LIST})
 

@@ -54,6 +54,10 @@ graph TB
 | `external/cli11/` | Command-line parser (single header) | header-only | `qsr_main.cpp` | BSD-3 |
 | `external/nlohmann/` | JSON for C++ (single header) | header-only | configs | MIT |
 
+With `-DPPC=ON` one more dependency is built and loaded at run time, outside of
+`external/`: `qemu-uae`, the PowerPC core of QEMU (GPL). See
+[Build System](09-build-system.md#powerpc-accelerator-boards-optional-off-by-default).
+
 > Note: SDL2 is special — on POSIX it is `find_package`'d
 > (`external/sdl2/sdl2.cmake`); on Windows the project links the prebuilt
 > `.lib`/`SDL2main.lib` under `external/sdl2/x64/` (or `win32/`).

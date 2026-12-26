@@ -72,6 +72,12 @@ EA_DISABLE_VC_WARNING(4702 4244) /*unreachable code*/ /*conversion from 'uae_u32
 #include <qsr_debug.h>
 #include <quaesar.h>
 #include <filesystem>
+#ifdef WITH_PPC
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+#include "uae/ppc.h"
+#endif
 #include "amDebugger/debuggerWndApp.h"
 #include "uae_imp/qsr_imp_proxy.h"
 
@@ -461,6 +467,7 @@ uae_u8* save_log(int, size_t* len) {
     return nullptr;
 }
 
+#ifndef WITH_PPC
 uae_u32 cpuboard_ncr710_io_bget(unsigned int) {
     UNIMPLEMENTED();
     return 0;
@@ -492,6 +499,7 @@ bool cpuboard_fc_check(uaecptr /*addr*/, uae_u32* /*v*/, int /*size*/, bool /*wr
     UNIMPLEMENTED();
     return false;
 }
+#endif
 
 /*
 int a1060_init(autoconfig_info*) {
@@ -516,6 +524,7 @@ int a2386_init(autoconfig_info*) {
 }
 */
 
+#ifndef WITH_PPC
 void a4000t_add_scsi_unit(int /*ch*/, struct uaedev_config_info* /*ci*/, struct romconfig* /*rc*/) {
     UNIMPLEMENTED();
 }
@@ -524,9 +533,11 @@ bool a4000t_scsi_init(autoconfig_info*) {
     UNIMPLEMENTED();
     return false;
 }
+
 void a4091_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
 }
+#endif
 void activate_console() {
     TRACE();
 }
@@ -575,9 +586,11 @@ void AVIOutput_Toggle(int, bool) {
     UNIMPLEMENTED();
 }
 
+#ifndef WITH_PPC
 void blizzardppc_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
 }
+#endif
 
 void bsdlib_install() {
     UNIMPLEMENTED();
@@ -694,6 +707,7 @@ bool console_isch() {
     return false;
 }
 
+#ifndef WITH_PPC
 bool cpuboard_32bit(uae_prefs*) {
     UNIMPLEMENTED();
     return false;
@@ -711,11 +725,13 @@ void cpuboard_cleanup() {
 void cpuboard_clear() {
     TRACE();
 }
+#endif
 
 void cpuboard_dkb_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
 }
 
+#ifndef WITH_PPC
 bool cpuboard_forced_hardreset() {
     // DO NOT use UNIMPLEMENTED() here!
     // The Amiga IDE controller (scsi.device) issues a CPU RESET instruction (0x4e70)
@@ -745,6 +761,7 @@ void cpuboard_overlay_override() {
 void cpuboard_rethink() {
     TRACE();
 }
+#endif
 
 a_inode* custom_fsdb_lookup_aino_aname(a_inode_struct*, char const*) {
     UNIMPLEMENTED();
@@ -1071,7 +1088,21 @@ bool isguiactive() {
     return false;
 }
 
+#ifdef WITH_PPC
+static std::thread::id s_emulationThread;
+
+void qsr_setEmulationThread() {
+    s_emulationThread = std::this_thread::get_id();
+}
+#endif
+
 bool is_mainthread() {
+#ifdef WITH_PPC
+    // "Main" is the emulation thread. With a PowerPC board the QEMU thread calls into the chipset and the SCSI code
+    // too, and safe_interrupt_set() must not touch the 68k state from there.
+    if (ppc_state != PPC_STATE_INACTIVE)
+        return std::this_thread::get_id() == s_emulationThread;
+#endif
     TRACE();
     return true;
 }
@@ -1111,9 +1142,11 @@ int machdep_init() {
     return 1;
 }
 
+#ifndef WITH_PPC
 void magnum40_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
 }
+#endif
 
 void mtecmastercard_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
@@ -1124,6 +1157,7 @@ void multievolution_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
 }
 
 
+#ifndef WITH_PPC
 bool ncr710_a4091_autoconfig_init(autoconfig_info*) {
     UNIMPLEMENTED();
     return false;
@@ -1148,6 +1182,7 @@ bool ncr710_zeus040_autoconfig_init(autoconfig_info*) {
     UNIMPLEMENTED();
     return false;
 }
+#endif
 
 bool ncr_alf3_autoconfig_init(autoconfig_info*) {
     UNIMPLEMENTED();
@@ -1246,9 +1281,11 @@ void PPCDisasm(PPCD_CB*) {
     UNIMPLEMENTED();
 }
 
+#ifndef WITH_PPC
 void quikpak_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
 }
+#endif
 
 void rapidfire_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
@@ -1341,7 +1378,31 @@ bool show_screen_maybe(int, bool) {
     return true;
 }
 
+#ifdef WITH_PPC
+static std::mutex s_wakeupMutex;
+static std::condition_variable s_wakeupCond;
+static bool s_wakeup;
+
+// Ends the current sleep of the emulation thread: the PPC thread needs it to answer a chipset access.
+void sleep_cpu_wakeup() {
+    {
+        std::lock_guard<std::mutex> lock(s_wakeupMutex);
+        s_wakeup = true;
+    }
+    s_wakeupCond.notify_one();
+}
+#endif
+
 int sleep_millis_main(int ms) {
+#ifdef WITH_PPC
+    if (ppc_state != PPC_STATE_INACTIVE) {
+        std::unique_lock<std::mutex> lock(s_wakeupMutex);
+        if (ms > 0)
+            s_wakeupCond.wait_for(lock, std::chrono::milliseconds(ms), [] { return s_wakeup; });
+        s_wakeup = false;
+        return 0;
+    }
+#endif
     // Delegate to sleep_millis (SDL_Delay). The emulator thread runs
     // independently of the UI thread and needs real sleeps for frame pacing.
     return sleep_millis(ms);
@@ -1492,9 +1553,11 @@ void target_save_options(zfile*, uae_prefs*) {
     SDL_Log("quaesar: %s()", __func__);
 }
 
+#ifndef WITH_PPC
 void tekmagic_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
 }
+#endif
 
 void toggle_mousegrab() {
     UNIMPLEMENTED();
@@ -1598,9 +1661,11 @@ bool vsync_switchmode(int, int) {
     return false;
 }
 
+#ifndef WITH_PPC
 void warpengine_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
 }
+#endif
 
 void x86_bridge_sync_change() {
     TRACE();
@@ -1635,9 +1700,11 @@ bool xsurf_init(autoconfig_info*) {
     return false;
 }
 
+#ifndef WITH_PPC
 void zeus040_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
 }
+#endif
 
 void bsdlib_reset() {
     UNIMPLEMENTED();
@@ -1653,6 +1720,7 @@ TCHAR console_getch() {
     return 0;
 }
 
+#ifndef WITH_PPC
 bool cpuboard_io_special(int, unsigned int*, int, bool) {
     UNIMPLEMENTED();
     return false;
@@ -1678,6 +1746,7 @@ void cyberstorm_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
 void draco_add_scsi_unit(int, uaedev_config_info*, romconfig*) {
     UNIMPLEMENTED();
 }
+#endif
 
 void draco_ext_interrupt(bool) {
     UNIMPLEMENTED();
@@ -2116,6 +2185,39 @@ void gettimeofday(struct timeval* tv, void* /*blah*/) {
     tv->tv_usec = (unsigned long)(v - (sec * 1000000));
     tv->tv_sec = (unsigned long)(sec - 11644463600);
 #endif
+}
+#endif
+
+#ifdef WITH_PPC
+// The library that runs the PowerPC code: $QUAESAR_PLUGIN_DIR if set, else next to the executable.
+std::string qsr_getPluginPath(const char* name) {
+#ifdef __APPLE__
+    const char* ext = ".dylib";
+#else
+    const char* ext = ".so";
+#endif
+    std::string dir;
+    const char* env = getenv("QUAESAR_PLUGIN_DIR");
+    if (env && *env) {
+        dir = std::string(env) + "/";
+    } else if (char* base = SDL_GetBasePath()) {
+        dir = base;
+        SDL_free(base);
+    }
+    return dir + name + ext;
+}
+
+// Boards that are not part of this build but are referenced by cpuboard.cpp and ncr_scsi.cpp
+void gvp_accelerator_set_dma_bank(uae_u8) {
+    UNIMPLEMENTED();
+}
+
+void draco_set_scsi_irq(int, int) {
+    UNIMPLEMENTED();
+}
+
+void wildfire_ncr815_irq(int, int) {
+    UNIMPLEMENTED();
 }
 #endif
 

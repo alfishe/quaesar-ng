@@ -81,6 +81,9 @@ graph BT
 - **vAmiga is optional.** `VAmigaLib.cmake` is only included when `option(VAMIGA)`
   is `ON`; it adds `VACore` + `VAmigaImpLib` and registers the latter into
   `QUAESAR_EXTRA_LIBS` via the `quaesar_add_libs()` helper.
+- **PowerPC boards are optional and off.** `option(PPC)` adds the board emulation
+  to `uae_lib` and builds the `qemu-uae` library; see
+  [below](#powerpc-accelerator-boards-optional-off-by-default).
 
 ## The `quaesar_add_libs()` indirection
 
@@ -162,6 +165,58 @@ being silently missed.
 helper executables, gated behind `option(ENABLE_CODE_GENERATION OFF)`. These
 regenerate the CPU opcode tables (`cputbl.h`, `cpudefs.cpp`, `blit.h`, ...) from
 `table68k`. Leave off for normal builds — the generated tables are checked in.
+
+## PowerPC accelerator boards (optional, off by default)
+
+`-DPPC=ON` compiles the emulation of the CyberStormPPC and BlizzardPPC boards.
+With the default `PPC=OFF` none of this is compiled, downloaded or needed.
+
+| Part | `PPC=ON` |
+|------|----------|
+| `uae_lib` | adds `cpuboard.cpp`, `ncr_scsi.cpp`, `ppc/`, `qemuvga/lsi53c*.cpp`, `qemuvga/qemu*.cpp`; defines `WITH_PPC`, `WITH_QEMU_CPU` and `NCR` for the core and the application (`sysconfig.h` leaves them off) |
+| `QemuUaeLib.cmake` | builds `qemu-uae`, the PowerPC core of QEMU 11.2.0 as a shared library, with `ExternalProject` from [amiberry-qemu-uae](https://github.com/BlitterStudio/amiberry-qemu-uae) at a fixed commit, and copies it next to the executable |
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPPC=ON
+cmake --build build
+# ./quaesar and ./qemu-uae.dylib (Linux: ./qemu-uae.so)
+```
+
+The first build downloads QEMU (180 MB, checked against a SHA-256) and needs
+about 1.5 GB in the build directory. Besides the normal prerequisites it needs a C
+compiler, Ninja, `pkg-config`, GLib, zlib, `patch`, `xz`, `git`, `curl` or
+`wget`, and Python 3.12 or newer:
+
+```bash
+brew install ninja pkg-config glib python xz                       # macOS
+sudo apt-get install -y build-essential git curl ninja-build patch \
+  pkg-config python3 python3-venv python3-pip python3-setuptools python3-wheel \
+  xz-utils libglib2.0-dev zlib1g-dev libfdt-dev                    # Ubuntu 24.04
+```
+
+Configuring stops with a list of whatever is missing. The Python packages `pip`,
+`setuptools` and `wheel` and the library `libfdt` are not checked: QEMU's
+`configure` downloads them (PyPI, git) if they are not installed.
+
+| Cache variable | Use |
+|----------------|-----|
+| `QEMU_UAE_LIBRARY` | a ready-made `qemu-uae` library (interface 3.8 or newer 3.x); nothing is downloaded or built |
+| `QEMU_UAE_SOURCE_DIR` | a local checkout of amiberry-qemu-uae instead of a clone |
+| `QEMU_UAE_TARBALL` | a local `qemu-11.2.0.tar.xz`; with `QEMU_UAE_SOURCE_DIR`, the Python packages and `libfdt` the build needs no network |
+| `QEMU_UAE_JOBS` | parallel jobs of the QEMU build, which does not follow `-j` of the outer build |
+
+At run time the emulator looks in `$QUAESAR_PLUGIN_DIR` if that is set, otherwise
+next to the executable. The library links GLib dynamically, so a package that
+contains it must contain GLib too.
+
+**Platforms.** macOS on Apple Silicon and Linux. On Windows and for
+cross-compiled libraries the configuration stops with a message.
+
+**License.** The QEMU code is GPL version 2 as a whole; the repository with its
+patches carries the GPL version 3 text. The library is a separate file and is not
+linked, but check the terms before you distribute both together.
+
+How to configure a board: [CLI Reference](13-cli-reference.md#powerpc-boards-build-option-ppc).
 
 ## Presets & directories
 

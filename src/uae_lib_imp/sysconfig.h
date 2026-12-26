@@ -122,7 +122,7 @@
 // #define A2091 /* A590/A2091 SCSI */
 // #define A2065 /* A2065 Ethernet card */
 // #define GFXBOARD /* Hardware graphics board */
-// #define NCR /* A4000T/A4091, 53C710/53C770 SCSI */
+// #define NCR /* A4000T/A4091, 53C710/53C770 SCSI; defined by the CMake option PPC */
 // #define NCR9X /* 53C9X SCSI */
 // #define SANA2 /* SANA2 network driver */
 // #define AMAX /* A-Max ROM adapater emulation */
@@ -134,8 +134,8 @@
 #define WITH_BUILTIN_SLIRP
 #define WITH_TABLETLIBRARY
 // #define WITH_UAENET_PCAP
-// #define WITH_PPC
-// #define WITH_QEMU_CPU
+// #define WITH_PPC /* defined by the CMake option PPC */
+// #define WITH_QEMU_CPU /* defined by the CMake option PPC */
 #define WITH_TOCCATA
 // #define WITH_PCI
 // #define WITH_X86

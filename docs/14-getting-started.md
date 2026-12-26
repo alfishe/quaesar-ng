@@ -75,6 +75,7 @@ cmake --build cmake-temp --config Debug
 | Option | Default | Effect |
 |--------|---------|--------|
 | `VAMIGA` | `ON` | Build the vAmiga backend (`VACore` + `VAmigaImpLib`). Turn `OFF` to speed up builds if you only use UAE. |
+| `PPC` | `OFF` | CyberStormPPC / BlizzardPPC emulation; builds a QEMU library, see [Build System](09-build-system.md#powerpc-accelerator-boards-optional-off-by-default). |
 | `ENABLE_CODE_GENERATION` | `OFF` | Regenerate UAE CPU/blitter tables from `table68k` (only needed when modifying opcodes). |
 | `USE_STATIC_MSVC_RUNTIME` (Win) | `ON` | `/MT[d]` static CRT. |
 | `NFD_PORTAL` (Linux) | `OFF` | Use the D-Bus portal backend for file dialogs instead of GTK. CI tests both. |

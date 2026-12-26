@@ -14,6 +14,7 @@
  */
 
 #include <assert.h>
+#include <stdlib.h>
 
 #include "qemuuaeglue.h"
 #include "queue.h"

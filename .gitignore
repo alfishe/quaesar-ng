@@ -24,6 +24,8 @@ build
 # Binary executables
 quaesar
 quaesar-dbg
+qemu-uae.dylib
+qemu-uae.so
 
 # ImGui layout files
 *.ini

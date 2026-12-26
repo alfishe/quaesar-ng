@@ -16,6 +16,7 @@
 /* Hacked to support LSI53C710 for UAE by Toni Wilen */
 
 #include <assert.h>
+#include <stdlib.h>
 
 #include "qemuuaeglue.h"
 #include "queue.h"

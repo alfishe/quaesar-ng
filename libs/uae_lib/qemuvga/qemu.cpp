@@ -15,7 +15,7 @@ UAE_DEFINE_IMPORT_FUNCTION(qemu_uae_slirp_input)
 UAE_DEFINE_IMPORT_FUNCTION(qemu_uae_ppc_init)
 UAE_DEFINE_IMPORT_FUNCTION(qemu_uae_ppc_in_cpu_thread)
 
-static void init_ppc(UAE_DLHANDLE handle)
+static bool init_ppc(UAE_DLHANDLE handle)
 {
 	UAE_IMPORT_FUNCTION(handle, qemu_uae_ppc_init);
 	UAE_IMPORT_FUNCTION(handle, qemu_uae_ppc_in_cpu_thread);
@@ -25,9 +25,14 @@ static void init_ppc(UAE_DLHANDLE handle)
 		uint32_t hid1;
 		uae_ppc_get_model(&model, &hid1);
 		char *model_s = ua(model);
-		qemu_uae_ppc_init(model_s, hid1);
+		bool ok = qemu_uae_ppc_init(model_s, hid1);
 		free(model_s);
+		if (!ok) {
+			write_log(_T("PPC: The qemu-uae library rejected the CPU model %s\n"), model);
+			return false;
+		}
 	}
+	return true;
 }
 
 #ifdef WITH_QEMU_SLIRP
@@ -54,7 +59,9 @@ UAE_DLHANDLE uae_qemu_uae_init(void)
 
 	handle = uae_dlopen_plugin(_T("qemu-uae"));
 	if (!handle) {
-		gui_message(_T("Error loading qemu-uae plugin\n"));
+		write_log(_T("PPC: Cannot load the qemu-uae library, the PowerPC of the board will not run\n"));
+		gui_message(_T("Error loading qemu-uae plugin: the PowerPC of the board will not run.\n"
+			"The library belongs next to the executable, or set QUAESAR_PLUGIN_DIR.\n"));
 		return handle;
 	}
 	write_log(_T("Loaded qemu-uae library at %p\n"), handle);
@@ -84,6 +91,19 @@ UAE_DLHANDLE uae_qemu_uae_init(void)
 		return handle;
 	}
 
+	/* ppc.cpp calls these without further checks */
+	static const char *const required[] = {
+		"qemu_uae_ppc_init", "qemu_uae_ppc_in_cpu_thread", "qemu_uae_ppc_external_interrupt", "qemu_uae_lock",
+		"ppc_cpu_map_memory", "ppc_cpu_run_continuous", "ppc_cpu_set_state", "ppc_cpu_reset",
+	};
+	for (const char *name : required) {
+		if (!uae_dlsym(handle, name)) {
+			gui_message(_T("PPC: %s not found in the qemu-uae library\n"), name);
+			handle = NULL;
+			return handle;
+		}
+	}
+
 	/* Retrieve function pointers from library */
 
 	UAE_IMPORT_FUNCTION(handle, qemu_uae_init);
@@ -97,7 +117,11 @@ UAE_DLHANDLE uae_qemu_uae_init(void)
 		return handle;
 	}
 
-	init_ppc(handle);
+	if (!init_ppc(handle)) {
+		gui_message(_T("PPC: Cannot initialize the PowerPC CPU, check ppc_model\n"));
+		handle = NULL;
+		return handle;
+	}
 #ifdef WITH_QEMU_SLIRP
 	init_slirp(handle);
 #endif

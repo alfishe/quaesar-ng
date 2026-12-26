@@ -57,6 +57,8 @@ endfunction()
 
 
 
+option(PPC "Enable PowerPC accelerator boards (CyberStormPPC, BlizzardPPC)" OFF)
+
 # Include CMakelists.txt libraries
 set(UAE_CUSTOM_IMPL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/uae_lib_imp" CACHE INTERNAL "Path to UAE custom implementation directory")
 add_subdirectory(libs/uae_lib)
@@ -91,6 +93,10 @@ endif()
 option(VAMIGA "Enable VAmiga support" ON)
 if (VAMIGA)
     include(VAmigaLib.cmake)
+endif()
+
+if (PPC)
+    include(QemuUaeLib.cmake)
 endif()
 #-------------------------------------------------------------------------------------------
 
@@ -315,6 +321,12 @@ add_custom_command(TARGET quaesar POST_BUILD
         "$<TARGET_FILE_DIR:quaesar>/default_layout.ini"
     VERBATIM
 )
+
+
+# The library that runs the PowerPC code is loaded at run time from the directory of the executable
+if (PPC)
+    qemu_uae_deploy(quaesar)
+endif()
 
 
 add_option_edit_and_continue(quaesar)

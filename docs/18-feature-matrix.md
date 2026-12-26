@@ -54,7 +54,8 @@ These exist in the source but are compiled out. Re-enabling requires editing
 |---------|--------|---------|-------|
 | BSDSocket networking | `BSDSOCKET` | ❌ off | `bsdsocket.library` host-network bridge. Off by default; see [`doc/bsdsocket_integration_plan.md`](../doc/bsdsocket_integration_plan.md). Use `-s bsdsocket_emu=true` only after enabling it at build time. |
 | SCSI device emulation | `SCSIEMU` | ❌ off | uaescsi.device. |
-| NCR 53C710/53C770 SCSI | `NCR` | ❌ off | A4000T / A4091. |
+| PowerPC boards | `WITH_PPC`, `WITH_QEMU_CPU` | ❌ off | CyberStormPPC / BlizzardPPC. Do not edit `sysconfig.h`: configure with `-DPPC=ON`, see [Build System](09-build-system.md#powerpc-accelerator-boards-optional-off-by-default). |
+| NCR 53C710/53C770 SCSI | `NCR` | ❌ off | A4000T / A4091. Set by `-DPPC=ON`. |
 | NCR 53C9X SCSI | `NCR9X` | ❌ off | 53C9X-family SCSI. |
 | Logitech G15 LCD | `LOGITECHLCD` | ❌ off | Status display for the old G15 keyboard. |
 | Cloanto RetroPlayer | `RETROPLATFORM` | ❌ off | Cloanto-specific hooks. |

@@ -3,6 +3,10 @@
 #include "uae/api.h"
 #include "uae/dlopen.h"
 #include "uae/log.h"
+#ifdef WITH_PPC
+#include <string>
+std::string qsr_getPluginPath(const char *name);
+#endif
 
 #ifdef _WIN32
 #include "windows.h"
@@ -71,7 +75,11 @@ UAE_DLHANDLE uae_dlopen_plugin(const TCHAR *name)
 		return NULL;
 	}
 	*/
+#ifdef WITH_PPC
+	UAE_DLHANDLE handle = uae_dlopen(qsr_getPluginPath(name).c_str());
+#else
 	UAE_DLHANDLE handle = uae_dlopen(name);
+#endif
 #elif defined(WINUAE)
 	TCHAR path[MAX_DPATH];
 	_tcscpy(path, name);
